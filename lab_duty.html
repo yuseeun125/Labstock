@@ -406,8 +406,7 @@
     }
 
     function addDays(date, days) {
-      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-      return d;
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
     }
 
     function getMondayOf(date) {
@@ -534,14 +533,12 @@
       let journalTurnCount = 0;
       let coffeeTurnCount = 0;
 
-      // 기준점(anchor) 이전/이후 상대 계산을 위해 2026-12-07 주간부터 순차 시뮬레이션
       const simStart = getMondayOf(parseYMD("2026-12-07"));
       const totalSimWeeks = Math.max(
         countWeeks + Math.round((startMonday - simStart) / (7 * 86400000)) + 2,
         60
       );
 
-      // 기준 담당자 시작 인덱스 찾기
       let journalIdx = JOURNAL_BASE_9.indexOf(state.config.journalAnchorAssignee);
       if (journalIdx < 0) journalIdx = 7; // 병화
 
@@ -562,13 +559,12 @@
           ? { skipped: false, reason: "" }
           : isMeetingDaySkipped(meetingInfo.date, monStr);
 
-        // 1) 저널 미팅 계산 (현재 남은 병화·해월 + 다음 1사이클 9명 이후 서영·종윤 합류)
+        // 1) 저널 미팅 계산
         const journalScheduled = isJournalScheduledForWeek(mon);
         let journalAssignee = null;
         let journalJoinedNew = false;
 
         if (journalScheduled && !skipInfo.skipped) {
-          // 2026-12-14 주는 병화(인덱스 7), 2026-12-28 주는 해월(인덱스 8)부터 시작하도록 정렬
           const seqBeforeJoin = 11; // 병화, 해월(2) + 승현~해월 1사이클(9) = 11회차까지 9명 순환
           if (journalTurnCount < seqBeforeJoin) {
             const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
@@ -583,7 +579,7 @@
           journalTurnCount += 1;
         }
 
-        // 2) 커피 당번 계산 (매주 수요일 기준, 휴회/공휴일 시 다음 주로 이월)
+        // 2) 커피 당번 계산
         let coffeeAssignee = null;
         if (!skipInfo.skipped) {
           coffeeAssignee = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
@@ -918,6 +914,18 @@
       el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span>${text}`;
     }
 
+    function buildSupabaseHeaders(key, extra = {}) {
+      const headers = {
+        apikey: key,
+        ...extra
+      };
+      // sb_publishable_ 키는 JWT가 아니므로 eyJ로 시작하는 legacy anon 키일 때만 Authorization 헤더 추가
+      if (key.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${key}`;
+      }
+      return headers;
+    }
+
     async function fetchFromSupabase() {
       const url = normalizeSupabaseUrl(state.db.url);
       const key = (state.db.key || "").trim();
@@ -930,10 +938,7 @@
       try {
         const endpoint = `${url}/rest/v1/lab_duty_config?id=eq.${encodeURIComponent(room)}&select=config,updated_at`;
         const res = await fetch(endpoint, {
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`
-          }
+          headers: buildSupabaseHeaders(key)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -958,12 +963,10 @@
         const endpoint = `${url}/rest/v1/lab_duty_config?on_conflict=id`;
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
+          headers: buildSupabaseHeaders(key, {
             "Content-Type": "application/json",
             Prefer: "resolution=merge-duplicates,return=representation"
-          },
+          }),
           body: JSON.stringify([{
             id: room,
             config: state.config,
