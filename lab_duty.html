@@ -47,15 +47,15 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="btn-open-date-override" type="button"
           class="px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
-          📅<span class="hidden sm:inline"> 이 주 미팅 날짜 변경</span><span class="sm:hidden"> 날짜 변경</span>
+          📅<span class="hidden sm:inline"> 이번 주 미팅 날짜 변경</span><span class="sm:hidden"> 날짜 변경</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5 sm:space-y-6">
 
-    <!-- 내 이름 선택 & 개인 상태 배너 -->
+    <!-- 1. 내 이름 선택 & 개인 상태 배너 -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
       <div>
         <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
@@ -69,30 +69,16 @@
       <div id="personal-banner" class="rounded-xl p-4 bg-slate-50 border border-slate-200"></div>
     </section>
 
-    <!-- 주차 네비게이션 -->
-    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3.5 shadow-xs">
-      <div class="flex items-center gap-2">
-        <button id="btn-prev-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
-          &lt; 이전 주
-        </button>
-        <button id="btn-this-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
-          이번 주
-        </button>
-        <button id="btn-next-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
-          다음 주 &gt;
-        </button>
+    <!-- 2. 현재(보고 있는 순간) 주간 당번 3카드 (내 이름 선택 바로 아래 표시) -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">이번 주 당번</h2>
+        <div id="week-title-box" class="text-xs sm:text-sm font-bold text-indigo-600 tabular-nums"></div>
       </div>
-
-      <div id="week-title-box" class="text-left sm:text-right"></div>
+      <div id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- 주간 당번 3카드 -->
-    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
-
-    <!-- 다가오는 일정표 -->
+    <!-- 3. 다가오는 주간 일정표 -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -129,11 +115,11 @@
       </div>
     </section>
 
-    <!-- 전체 순번 로테이션 보기 -->
+    <!-- 4. 전체 순번 로테이션 보기 -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-5">
       <div>
         <h2 class="text-base font-bold text-slate-900">전체 순번 로테이션</h2>
-        <p class="text-xs text-slate-500">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
+        <p class="text-xs text-slate-500">이번 주 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
       </div>
       <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
     </section>
@@ -147,11 +133,11 @@
     </div>
   </footer>
 
-  <!-- 모달: 이 주 미팅 날짜 변경 -->
+  <!-- 모달: 이번 주 미팅 날짜 변경 -->
   <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
+        <h3 class="text-base font-bold text-slate-900">📅 이번 주 미팅 날짜 변경</h3>
         <button type="button" data-close-modal="modal-override" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
       <p id="override-week-label" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg"></p>
@@ -295,7 +281,6 @@
 
     let state = {
       selectedUser: safeGet(STORAGE_USER_KEY, ""),
-      weekOffset: 0,
       spanWeeks: 10,
       config: loadInitialConfig(),
       db: loadInitialDb(),
@@ -469,16 +454,15 @@
     function renderAll() {
       const now = new Date();
       const currentMonday = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-      const activeMonday = addDays(currentMonday, state.weekOffset * 7);
 
       renderMemberChips();
-      renderWeekHeader(currentMonday, activeMonday);
+      renderWeekHeader(currentMonday);
 
-      const rangeRows = computeScheduleForRange(activeMonday, Math.max(state.spanWeeks, 28));
+      const rangeRows = computeScheduleForRange(currentMonday, Math.max(state.spanWeeks, 28));
       const currentRow = rangeRows[0];
 
-      renderWeeklyCards(currentRow);
       renderPersonalBanner(currentMonday, rangeRows);
+      renderWeeklyCards(currentRow);
       renderScheduleTable(rangeRows.slice(0, state.spanWeeks), currentMonday);
       renderRotationOverview(currentRow);
       renderFooter();
@@ -511,20 +495,9 @@
       });
     }
 
-    function renderWeekHeader(currentMonday, activeMonday) {
-      const diffWeeks = Math.round((activeMonday - currentMonday) / (7 * 86400000));
-      let relLabel = "이번 주";
-      if (diffWeeks === -1) relLabel = "지난 주";
-      else if (diffWeeks < -1) relLabel = `${Math.abs(diffWeeks)}주 전`;
-      else if (diffWeeks === 1) relLabel = "다음 주";
-      else if (diffWeeks > 1) relLabel = `${diffWeeks}주 뒤`;
-
-      document.getElementById("week-title-box").innerHTML = `
-        <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
-          ${activeMonday.getFullYear()}년 ${activeMonday.getMonth() + 1}월 · ${formatWeekRange(activeMonday)}
-        </div>
-        <div class="text-xs font-semibold text-indigo-600">${relLabel}</div>
-      `;
+    function renderWeekHeader(currentMonday) {
+      document.getElementById("week-title-box").textContent =
+        `${currentMonday.getFullYear()}년 ${currentMonday.getMonth() + 1}월 · ${formatWeekRange(currentMonday)}`;
     }
 
     function renderWeeklyCards(row) {
@@ -852,19 +825,6 @@
         btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
       });
 
-      document.getElementById("btn-prev-week").addEventListener("click", () => {
-        state.weekOffset -= 1;
-        renderAll();
-      });
-      document.getElementById("btn-this-week").addEventListener("click", () => {
-        state.weekOffset = 0;
-        renderAll();
-      });
-      document.getElementById("btn-next-week").addEventListener("click", () => {
-        state.weekOffset += 1;
-        renderAll();
-      });
-
       document.getElementById("btn-span-10").addEventListener("click", () => {
         state.spanWeeks = 10;
         renderAll();
@@ -877,13 +837,12 @@
       document.getElementById("btn-open-date-override").addEventListener("click", () => {
         const now = new Date();
         const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
+        const monStr = toYMD(curMon);
         const existing = (state.config.meetingOverrides || {})[monStr];
-        const defaultDate = existing?.date || toYMD(addDays(activeMon, 2));
+        const defaultDate = existing?.date || toYMD(addDays(curMon, 2));
 
         document.getElementById("override-week-label").textContent =
-          `대상 주간: ${activeMon.getFullYear()}년 ${activeMon.getMonth() + 1}월 (${formatWeekRange(activeMon)})`;
+          `대상 주간: ${curMon.getFullYear()}년 ${curMon.getMonth() + 1}월 (${formatWeekRange(curMon)})`;
         document.getElementById("override-date-input").value = defaultDate;
         document.getElementById("override-reason-input").value = existing?.reason || "";
         openModal("modal-override");
@@ -892,8 +851,7 @@
       document.getElementById("btn-save-override").addEventListener("click", async () => {
         const now = new Date();
         const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
+        const monStr = toYMD(curMon);
         const newDate = document.getElementById("override-date-input").value;
         const reason = document.getElementById("override-reason-input").value.trim();
 
@@ -913,8 +871,7 @@
       document.getElementById("btn-reset-override").addEventListener("click", async () => {
         const now = new Date();
         const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
+        const monStr = toYMD(curMon);
         const nextOv = { ...(state.config.meetingOverrides || {}) };
         delete nextOv[monStr];
         state.config.meetingOverrides = nextOv;
