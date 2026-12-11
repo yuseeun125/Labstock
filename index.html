@@ -3,1937 +3,1196 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LabStock - 연구실 재고 관리 시스템</title>
-  <!-- Tailwind CSS -->
+  <title>랩 미팅 · 오토클레이브 당번 확인</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Google Fonts: Inter & Noto Sans KR -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-
-    // 초기 렌더링 깜빡임(FOUC) 방지: 기본값은 'light', 저장된 테마가 있으면 즉시 적용
-    (function () {
-      try {
-        const saved = localStorage.getItem('labstock_theme') || 'light';
-        const isDark =
-          saved === 'dark' ||
-          (saved === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.classList.toggle('dark', isDark);
-        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-      } catch (e) {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.style.colorScheme = 'light';
-      }
-    })();
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
-    /* 라이트/다크 테마별 커스텀 스크롤바 */
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #F1F5F9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #0284C7;
-    }
-    html.dark ::-webkit-scrollbar-track {
-      background: #0B1120;
-    }
-    html.dark ::-webkit-scrollbar-thumb {
-      background: #475569;
-    }
-    html.dark ::-webkit-scrollbar-thumb:hover {
-      background: #00D4FF;
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
-<body class="bg-[#F1F5F9] text-[#0F172A] dark:bg-[#0B1120] dark:text-white antialiased min-h-screen flex flex-col transition-colors duration-200 selection:bg-[#0284C7]/20 selection:text-[#0F172A] dark:selection:bg-[#00D4FF]/40 dark:selection:text-white">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-  <!-- 상단 네비게이션 바 -->
-  <header class="bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-b border-[#CBD5E1] dark:border-[#475569] sticky top-0 z-30 shadow-sm dark:shadow-lg dark:shadow-black/30 transition-colors">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:min-h-16 flex flex-wrap items-center justify-between gap-2.5">
-      <!-- 로고 및 타이틀 -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#06B6D4] to-[#2563EB] dark:from-[#00D4FF]/25 dark:to-[#0099FF]/25 dark:border dark:border-[#00D4FF] flex items-center justify-center text-white dark:text-[#67E8F9] shadow-md shadow-[#0284C7]/30 dark:shadow-[0_0_14px_rgba(0,212,255,0.45)] shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.172a2 2 0 01-.586 1.414l-4.828 4.828A2 2 0 004 15.828V18a3 3 0 003 3h10a3 3 0 003-3v-2.172a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0114 8.172V3" />
-          </svg>
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg font-bold shadow-sm">
+          🧪
         </div>
-        <div class="truncate">
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-extrabold tracking-tight text-[#0F172A] dark:text-white">LabStock</h1>
-            <!-- 연결 상태 배지 (Supabase 연결 / 로컬 데모 모드) -->
-            <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FBBF24] dark:bg-[rgba(245,158,11,0.18)] dark:text-[#FBBF24] dark:border-[rgba(251,191,36,0.45)]">
-              🟡 연결 확인 중...
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+              랩 미팅 · 오토클레이브 당번 확인
+            </h1>
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Supabase 실시간 연결 준비
             </span>
           </div>
-          <p class="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hidden sm:block">시약 · 항체 · 소모품 통합 재고 관리</p>
+          <p class="text-xs text-slate-500 mt-0.5">
+            저널 미팅(12/16·30 후 2·4주 수요일, 1사이클 후 서영·종윤 합류) · 랩미팅 커피(매주 수요일) · tip 오토클레이브(격주 · 완료 시 자동 다음 순번)
+          </p>
         </div>
       </div>
 
-      <!-- 우측 액션 영역: 테마 토글, 랩원 이름, 변경 이력, CSV, 물품 등록 -->
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- 3단계 테마 전환 컨트롤 (라이트 / 다크 / 자동) -->
-        <div class="inline-flex items-center p-1 rounded-full bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569]" role="group" aria-label="테마 선택">
-          <button
-            type="button"
-            data-theme-btn="light"
-            class="theme-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition"
-            title="비비드 라이트 모드"
-          >
-            <span>☀️</span><span class="hidden sm:inline">라이트</span>
-          </button>
-          <button
-            type="button"
-            data-theme-btn="dark"
-            class="theme-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition"
-            title="비비드 다크 모드"
-          >
-            <span>🌙</span><span class="hidden sm:inline">다크</span>
-          </button>
-          <button
-            type="button"
-            data-theme-btn="auto"
-            class="theme-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition"
-            title="시스템/기기 설정에 따라 자동 전환"
-          >
-            <span>📱</span><span class="hidden sm:inline">자동</span>
-          </button>
-        </div>
-
-        <!-- 현재 사용자(랩원 이름) 입력 -->
-        <div class="flex items-center bg-[#F1F5F9] dark:bg-[#0F172A] hover:bg-[#E2E8F0] dark:hover:bg-[#263348] transition rounded-xl px-2.5 py-1.5 border border-[#CBD5E1] dark:border-[#475569] focus-within:border-[#0284C7] dark:focus-within:border-[#00D4FF]">
-          <svg class="w-4 h-4 text-[#0284C7] dark:text-[#00D4FF] mr-1.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span class="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] mr-1 hidden lg:inline">랩원:</span>
-          <input
-            id="currentMemberInput"
-            type="text"
-            value="김연구"
-            maxlength="15"
-            placeholder="이름 입력"
-            class="bg-transparent text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white placeholder-[#94A3B8] w-14 sm:w-18 focus:outline-none focus:ring-0"
-            title="재고 수정 시 기록될 랩원 이름을 입력하세요"
-          />
-        </div>
-
-        <!-- 변경 이력 버튼 -->
-        <button
-          id="openLogsBtn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white bg-white dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] hover:bg-[#E0F2FE] hover:border-[#38BDF8] dark:hover:bg-[#263348] dark:hover:border-[#00D4FF] transition shadow-sm"
-          title="최근 변경 이력 보기"
-        >
-          <svg class="w-4 h-4 text-[#0284C7] dark:text-[#67E8F9]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span class="hidden md:inline">변경 이력</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-open-date-override" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+          📅 이 주 미팅 날짜 변경
         </button>
-
-        <!-- CSV 내보내기 버튼 -->
-        <button
-          id="exportCsvBtn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white bg-white dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] hover:bg-[#D1FAE5] hover:border-[#34D399] dark:hover:bg-[#263348] dark:hover:border-[#10B981] transition shadow-sm"
-          title="현재 목록을 엑셀용 CSV로 다운로드"
-        >
-          <svg class="w-4 h-4 text-[#059669] dark:text-[#6EE7B7]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span class="hidden lg:inline">CSV</span>
+        <button id="btn-open-settings" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          ⚙️ 기준 설정
         </button>
-
-        <!-- 새 물품 등록 버튼 -->
-        <button
-          id="openAddModalBtn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#0284C7] to-[#2563EB] hover:from-[#0369A1] hover:to-[#1D4ED8] dark:from-[#00D2FF] dark:to-[#0099FF] dark:hover:from-[#38E8FF] dark:hover:to-[#1CA9FF] active:scale-[0.98] transition shadow-md shadow-[#2563EB]/30 dark:shadow-[0_0_16px_rgba(0,210,255,0.45)]"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>물품 등록</span>
+        <button id="btn-open-db" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          🗄️ DB 설정
+        </button>
+        <button id="btn-copy-link" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
+          🔗 링크 복사
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 메인 콘텐츠 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- 1. 대시보드 요약 카드 -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <!-- 전체 품목 -->
-      <div id="cardTotal" class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-[#CBD5E1] dark:border-[#475569] border-t-4 border-t-[#06B6D4] dark:border-t-[#0EA5E9] shadow-sm dark:shadow-lg dark:shadow-black/25 hover:border-[#0284C7] dark:hover:border-[#0EA5E9] hover:shadow-md transition cursor-pointer">
-        <div class="flex items-center justify-between">
-          <span class="text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1]">전체 품목</span>
-          <div class="w-9 h-9 rounded-xl bg-[#E0F2FE] text-[#0284C7] border border-[#38BDF8] dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)] flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
+    <!-- 내 이름 선택 & 개인 상태 배너 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
+          <p class="text-xs text-slate-500">
+            이름을 선택하면 이번 주 당번 여부와 다가오는 다음 차례(D-day)를 바로 확인할 수 있습니다. (가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.)
+          </p>
         </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-[#0284C7] dark:text-[#7DD3FC]">0</span>
-          <span class="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">개</span>
-        </div>
-        <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
-          <span class="px-2 py-0.5 rounded-md bg-[#E0F2FE] text-[#0284C7] border border-[#38BDF8] dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)]">시약 <b id="statReagents">0</b></span>
-          <span class="px-2 py-0.5 rounded-md bg-[#FAE8FF] text-[#C026D3] border border-[#E879F9] dark:bg-[rgba(217,70,239,0.16)] dark:text-[#F0ABFC] dark:border-[rgba(232,121,249,0.45)]">항체 <b id="statAntibodies">0</b></span>
-          <span class="px-2 py-0.5 rounded-md bg-[#D1FAE5] text-[#059669] border border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)]">소모품 <b id="statConsumables">0</b></span>
-        </div>
+        <button id="btn-clear-user" type="button"
+          class="self-start sm:self-auto text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
+          선택 해제
+        </button>
       </div>
 
-      <!-- 재고 부족 (클릭 시 필터링) -->
-      <div id="cardLowStock" class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-[#CBD5E1] dark:border-[#475569] border-t-4 border-t-[#F43F5E] dark:border-t-[#F43F5E] shadow-sm dark:shadow-lg dark:shadow-black/25 hover:border-[#E11D48] dark:hover:border-[#FB7185] hover:shadow-md transition cursor-pointer">
-        <div class="flex items-center justify-between">
-          <span class="text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1]">재고 부족</span>
-          <div class="w-9 h-9 rounded-xl bg-[#FFE4E6] text-[#E11D48] border border-[#FB7185] dark:bg-[rgba(244,63,94,0.18)] dark:text-[#FB7185] dark:border-[rgba(251,113,133,0.45)] flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="statLowStock" class="text-2xl sm:text-3xl font-extrabold text-[#E11D48] dark:text-[#FB7185]">0</span>
-          <span class="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">품목</span>
-        </div>
-        <p class="mt-2.5 text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">클릭하여 부족 품목만 보기</p>
-      </div>
+      <div id="member-chips" class="flex flex-wrap gap-2"></div>
 
-      <!-- 유효기간 임박/만료 (30일 이내) -->
-      <div id="cardExpiring" class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-[#CBD5E1] dark:border-[#475569] border-t-4 border-t-[#F59E0B] dark:border-t-[#F59E0B] shadow-sm dark:shadow-lg dark:shadow-black/25 hover:border-[#D97706] dark:hover:border-[#FBBF24] hover:shadow-md transition cursor-pointer">
-        <div class="flex items-center justify-between">
-          <span class="text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1]">유효기간 임박/만료</span>
-          <div class="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#B45309] border border-[#FBBF24] dark:bg-[rgba(245,158,11,0.18)] dark:text-[#FBBF24] dark:border-[rgba(251,191,36,0.45)] flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-2 flex items-baseline gap-1.5">
-          <span id="statExpiring" class="text-2xl sm:text-3xl font-extrabold text-[#B45309] dark:text-[#FBBF24]">0</span>
-          <span class="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">시약 (30일 이내)</span>
-        </div>
-        <p class="mt-2.5 text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">클릭하여 임박 시약만 보기</p>
-      </div>
-
-      <!-- 보관 온도 현황 -->
-      <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 sm:p-5 border border-[#CBD5E1] dark:border-[#475569] border-t-4 border-t-[#10B981] dark:border-t-[#10B981] shadow-sm dark:shadow-lg dark:shadow-black/25">
-        <div class="flex items-center justify-between">
-          <span class="text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1]">보관 온도 현황</span>
-          <div class="w-9 h-9 rounded-xl bg-[#D1FAE5] text-[#059669] border border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)] flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-        </div>
-        <div class="mt-3 grid grid-cols-2 gap-1.5 text-xs">
-          <div class="flex items-center justify-between bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569]/80 px-2.5 py-1 rounded-lg">
-            <span class="font-medium text-[#475569] dark:text-[#CBD5E1]">-80/-20°C</span>
-            <span id="statFrozen" class="font-extrabold text-[#0284C7] dark:text-[#7DD3FC]">0</span>
-          </div>
-          <div class="flex items-center justify-between bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569]/80 px-2.5 py-1 rounded-lg">
-            <span class="font-medium text-[#475569] dark:text-[#CBD5E1]">4°C</span>
-            <span id="statFridge" class="font-extrabold text-[#2563EB] dark:text-[#38BDF8]">0</span>
-          </div>
-          <div class="flex items-center justify-between bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569]/80 px-2.5 py-1 rounded-lg">
-            <span class="font-medium text-[#475569] dark:text-[#CBD5E1]">RT (실온)</span>
-            <span id="statRT" class="font-extrabold text-[#059669] dark:text-[#6EE7B7]">0</span>
-          </div>
-          <div class="flex items-center justify-between bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569]/80 px-2.5 py-1 rounded-lg">
-            <span class="font-medium text-[#475569] dark:text-[#CBD5E1]">기타</span>
-            <span id="statOtherTemp" class="font-extrabold text-[#C026D3] dark:text-[#F0ABFC]">0</span>
-          </div>
-        </div>
-      </div>
+      <div id="personal-banner" class="rounded-xl p-4 bg-slate-50 border border-slate-200"></div>
     </section>
 
-    <!-- 2. 검색 및 필터 바 -->
-    <section class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 border border-[#CBD5E1] dark:border-[#475569] shadow-sm dark:shadow-lg dark:shadow-black/25 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- 카테고리 탭 -->
-        <div class="inline-flex p-1 bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] rounded-xl self-start overflow-x-auto max-w-full">
-          <button data-cat="all" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-sm shadow-[#2563EB]/30 dark:from-[#00D2FF] dark:to-[#0099FF] dark:text-[#0B1120] dark:shadow-[0_0_12px_rgba(0,210,255,0.45)]">전체</button>
-          <button data-cat="reagent" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white transition">시약</button>
-          <button data-cat="antibody" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white transition">항체</button>
-          <button data-cat="consumable" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white transition">소모품</button>
-        </div>
-
-        <!-- 검색창 + 필터 -->
-        <div class="flex flex-wrap items-center gap-2 flex-1 md:justify-end">
-          <!-- 통합 검색 -->
-          <div class="relative flex-1 min-w-[200px] max-w-md">
-            <svg class="w-4 h-4 text-[#0284C7] dark:text-[#00D4FF] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              id="searchInput"
-              type="text"
-              placeholder="품목명, 제조사, Cat. No., 위치, Target 검색..."
-              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF] focus:ring-2 focus:ring-[#0284C7]/20 dark:focus:ring-[#00D4FF]/30 transition"
-            />
-            <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- 보관 온도 필터 -->
-          <select
-            id="tempFilter"
-            class="px-3 py-2 text-xs sm:text-sm bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] rounded-xl text-[#0F172A] dark:text-white font-semibold focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF] transition"
-          >
-            <option value="all">모든 온도</option>
-            <option value="-80°C">-80°C</option>
-            <option value="-20°C">-20°C</option>
-            <option value="4°C">4°C</option>
-            <option value="RT">RT (실온)</option>
-            <option value="기타">기타</option>
-          </select>
-
-          <!-- 재고 부족만 보기 토글 -->
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A] hover:border-[#F43F5E] dark:hover:border-[#FF3B5C] hover:bg-[#FFE4E6]/50 dark:hover:bg-[#263348] cursor-pointer select-none transition">
-            <input id="lowStockToggle" type="checkbox" class="w-4 h-4 rounded accent-[#E11D48] dark:accent-[#FF3B5C]" />
-            <span class="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white">재고 부족만</span>
-          </label>
-        </div>
+    <!-- 주차 네비게이션 -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3.5 shadow-xs">
+      <div class="flex items-center gap-2">
+        <button id="btn-prev-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          &lt; 이전 주
+        </button>
+        <button id="btn-this-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
+          이번 주
+        </button>
+        <button id="btn-next-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          다음 주 &gt;
+        </button>
       </div>
 
-      <!-- 활성 필터 안내 바 -->
-      <div id="activeFilterBanner" class="hidden flex items-center justify-between bg-[#FEF3C7] dark:bg-[#FFB300]/25 border border-[#FBBF24] dark:border-[#FFB300] text-[#B45309] dark:text-[#FFE082] px-3.5 py-2 rounded-xl text-xs sm:text-sm">
-        <span id="activeFilterText" class="font-bold">유효기간 30일 이내 임박/만료 시약만 표시 중입니다.</span>
-        <button id="resetAllFiltersBtn" type="button" class="text-[#0F172A] dark:text-white underline font-bold hover:opacity-80">필터 초기화</button>
-      </div>
+      <div id="week-title-box" class="text-left sm:text-right"></div>
     </section>
 
-    <!-- 3. 재고 목록 영역 -->
-    <section class="bg-white dark:bg-[#1E293B] rounded-2xl border border-[#CBD5E1] dark:border-[#475569] shadow-sm dark:shadow-lg dark:shadow-black/25 overflow-hidden">
-      <!-- 로딩 상태 -->
-      <div id="loadingState" class="p-12 text-center">
-        <div class="inline-block w-8 h-8 border-4 border-[#CBD5E1] dark:border-[#475569] border-t-[#0284C7] dark:border-t-[#00D4FF] rounded-full animate-spin"></div>
-        <p class="mt-3 text-sm font-medium text-[#475569] dark:text-[#CBD5E1]">연구실 재고 데이터를 불러오는 중입니다...</p>
-      </div>
+    <!-- 주간 당번 3카드 -->
+    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
 
-      <!-- 빈 상태 -->
-      <div id="emptyState" class="hidden p-12 text-center">
-        <div class="w-14 h-14 rounded-2xl bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#64748B] flex items-center justify-center mx-auto mb-3">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-          </svg>
+    <!-- 다가오는 일정표 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
+          <p class="text-xs text-slate-500">
+            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 휴회 없이 격주 진행됩니다.
+          </p>
         </div>
-        <h3 class="text-base font-bold text-[#0F172A] dark:text-white">표시할 재고 품목이 없습니다</h3>
-        <p class="mt-1 text-sm text-[#475569] dark:text-[#CBD5E1]">검색어 또는 필터를 변경하거나 새 물품을 등록해 보세요.</p>
-        <!-- Supabase 연결 후 DB가 비어있을 때 표시되는 샘플 데이터 시딩 버튼 -->
-        <div id="seedDbContainer" class="hidden mt-5">
-          <button
-            id="seedDbBtn"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#059669] to-[#10B981] hover:from-[#047857] hover:to-[#059669] dark:from-[#34D399] dark:to-[#10B981] transition shadow-md"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            <span>샘플 데이터 8종 DB에 넣기</span>
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="btn-span-10" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            10주 보기
+          </button>
+          <button id="btn-span-28" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            28주 보기 (합류 확인)
           </button>
         </div>
       </div>
 
-      <!-- 데스크톱 테이블 뷰 -->
-      <div id="desktopTableContainer" class="hidden lg:block overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[680px]">
           <thead>
-            <tr class="bg-[#F8FAFC] dark:bg-[#0F172A]/90 border-b border-[#CBD5E1] dark:border-[#475569] text-xs font-extrabold text-[#475569] dark:text-[#CBD5E1] uppercase tracking-wider">
-              <th class="py-3.5 px-4">구분 / 품목 정보</th>
-              <th class="py-3.5 px-4">보관 위치</th>
-              <th class="py-3.5 px-4">세부 정보 (Lot / Target / 규격)</th>
-              <th class="py-3.5 px-4 text-center">현재 수량 (원클릭 조절)</th>
-              <th class="py-3.5 px-4">최근 수정</th>
-              <th class="py-3.5 px-4 text-right">관리</th>
+            <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 bg-slate-50/80">
+              <th class="py-3 px-3 rounded-tl-lg">주차 / 기간</th>
+              <th class="py-3 px-3">미팅일 (수/변경)</th>
+              <th class="py-3 px-3">📚 저널 미팅</th>
+              <th class="py-3 px-3">☕ 랩미팅 커피</th>
+              <th class="py-3 px-3 rounded-tr-lg">🧪 tip 오토클레이브 (격주)</th>
             </tr>
           </thead>
-          <tbody id="inventoryTableBody" class="divide-y divide-[#E2E8F0] dark:divide-[#475569]/60 text-sm">
-            <!-- JS로 동적 렌더링 -->
-          </tbody>
+          <tbody id="schedule-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
         </table>
       </div>
-
-      <!-- 모바일/태블릿 카드 뷰 -->
-      <div id="mobileCardContainer" class="lg:hidden divide-y divide-[#E2E8F0] dark:divide-[#475569]/60">
-        <!-- JS로 동적 렌더링 -->
-      </div>
     </section>
+
+    <!-- 전체 순번 로테이션 보기 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">전체 순번 로테이션</h2>
+        <p class="text-xs text-slate-500">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
+      </div>
+      <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+    </section>
+
   </main>
 
-  <!-- 물품 등록 / 수정 모달 -->
-  <div id="itemModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#475569] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <!-- 모달 헤더 -->
-      <div class="px-6 py-4 border-b border-[#CBD5E1] dark:border-[#475569] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#0F172A]/80">
-        <h2 id="modalTitle" class="text-lg font-extrabold text-[#0F172A] dark:text-white">새 물품 등록</h2>
-        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#E2E8F0] dark:hover:bg-[#263348] transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.</p>
+      <p id="footer-status" class="font-medium text-slate-600"></p>
+    </div>
+  </footer>
+
+  <!-- 모달 1: 이 주 미팅 날짜 변경 -->
+  <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
+        <button type="button" data-close-modal="modal-override" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <p id="override-week-label" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg"></p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">변경할 미팅 날짜</label>
+          <input id="override-date-input" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">변경 사유 (선택)</label>
+          <input id="override-reason-input" type="text" placeholder="예: 교수님 일정으로 목요일 진행"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-override" type="button"
+          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          원래 수요일로 복구
         </button>
-      </div>
-
-      <!-- 모달 폼 -->
-      <form id="itemForm" class="p-6 overflow-y-auto space-y-5">
-        <input type="hidden" id="editItemId" />
-
-        <!-- 카테고리 선택 -->
-        <div>
-          <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-2">카테고리 *</label>
-          <div class="grid grid-cols-3 gap-2">
-            <label class="cursor-pointer">
-              <input type="radio" name="category" value="reagent" class="peer sr-only" checked />
-              <div class="text-center py-2.5 px-3 rounded-xl border border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A] text-sm font-bold text-[#475569] dark:text-[#CBD5E1] peer-checked:bg-[#E0F2FE] peer-checked:border-[#0284C7] peer-checked:text-[#0284C7] dark:peer-checked:bg-[rgba(14,165,233,0.16)] dark:peer-checked:border-[rgba(56,189,248,0.45)] dark:peer-checked:text-[#7DD3FC] transition">
-                🧪 시약
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="category" value="antibody" class="peer sr-only" />
-              <div class="text-center py-2.5 px-3 rounded-xl border border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A] text-sm font-bold text-[#475569] dark:text-[#CBD5E1] peer-checked:bg-[#FAE8FF] peer-checked:border-[#C026D3] peer-checked:text-[#C026D3] dark:peer-checked:bg-[rgba(217,70,239,0.16)] dark:peer-checked:border-[rgba(232,121,249,0.45)] dark:peer-checked:text-[#F0ABFC] transition">
-                🧬 항체
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="category" value="consumable" class="peer sr-only" />
-              <div class="text-center py-2.5 px-3 rounded-xl border border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A] text-sm font-bold text-[#475569] dark:text-[#CBD5E1] peer-checked:bg-[#D1FAE5] peer-checked:border-[#059669] peer-checked:text-[#059669] dark:peer-checked:bg-[rgba(16,185,129,0.16)] dark:peer-checked:border-[rgba(52,211,153,0.45)] dark:peer-checked:text-[#6EE7B7] transition">
-                📦 소모품
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- 공통 기본 정보 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">품목명 *</label>
-            <input id="fName" type="text" required placeholder="예: Lipofectamine 3000, Anti-Myosin7A" class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF] focus:ring-2 focus:ring-[#0284C7]/20" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">제조사</label>
-            <input id="fManufacturer" type="text" placeholder="예: Thermo Fisher, SPL" class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">Cat. No.</label>
-            <input id="fCatNo" type="text" placeholder="예: L3000015" class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-        </div>
-
-        <!-- 보관 위치 및 수량 -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">보관 온도 *</label>
-            <select id="fStorageTemp" class="w-full px-3 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]">
-              <option value="-80°C">-80°C</option>
-              <option value="-20°C">-20°C</option>
-              <option value="4°C">4°C</option>
-              <option value="RT">RT (실온)</option>
-              <option value="기타">기타</option>
-            </select>
-          </div>
-          <div class="col-span-1 sm:col-span-3">
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">상세 위치 (선반/박스)</label>
-            <input id="fLocation" type="text" placeholder="예: 냉동고 #1 2층 박스 A3" class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3 bg-[#F1F5F9] dark:bg-[#0F172A]/70 p-3.5 rounded-xl border border-[#CBD5E1] dark:border-[#475569]">
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">현재 수량 *</label>
-            <input id="fQuantity" type="number" step="any" min="0" required value="1" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">단위 *</label>
-            <select id="fUnit" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]">
-              <option value="mL">mL</option>
-              <option value="µL">µL</option>
-              <option value="Box">Box</option>
-              <option value="Pack">Pack</option>
-              <option value="Bottle">Bottle</option>
-              <option value="Vial">Vial</option>
-              <option value="Kit">Kit</option>
-              <option value="ea">ea</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">최소 재고 기준</label>
-            <input id="fMinStock" type="number" step="any" min="0" value="1" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-        </div>
-
-        <!-- 카테고리별 동적 필드: 시약 -->
-        <div id="fieldsReagent" class="space-y-3 p-4 rounded-xl bg-[#E0F2FE]/60 dark:bg-[rgba(14,165,233,0.12)] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)]">
-          <h3 class="text-xs font-extrabold text-[#0284C7] dark:text-[#7DD3FC] uppercase tracking-wider">시약 전용 정보</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">Lot No.</label>
-              <input id="fLotNo" type="text" placeholder="예: 2849102" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">유효기간 (Exp.)</label>
-              <input id="fExpDate" type="date" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">개봉일</label>
-              <input id="fOpenedDate" type="date" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">MSDS / 제품 링크 (URL)</label>
-            <input id="fMsdsUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
-          </div>
-        </div>
-
-        <!-- 카테고리별 동적 필드: 항체 -->
-        <div id="fieldsAntibody" class="hidden space-y-3 p-4 rounded-xl bg-[#FAE8FF]/60 dark:bg-[rgba(217,70,239,0.12)] border border-[#E879F9] dark:border-[rgba(232,121,249,0.45)]">
-          <h3 class="text-xs font-extrabold text-[#C026D3] dark:text-[#F0ABFC] uppercase tracking-wider">항체 전용 정보</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">Target (표적 단백질)</label>
-              <input id="fTarget" type="text" placeholder="예: Myosin7A, β-Actin" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#C026D3] dark:focus:border-[#E879F9]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">Host (숙주)</label>
-              <select id="fHost" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#C026D3] dark:focus:border-[#E879F9]">
-                <option value="Rabbit">Rabbit</option>
-                <option value="Mouse">Mouse</option>
-                <option value="Goat">Goat</option>
-                <option value="Rat">Rat</option>
-                <option value="Chicken">Chicken</option>
-                <option value="Donkey">Donkey</option>
-                <option value="기타">기타</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">Application</label>
-              <input id="fApplication" type="text" placeholder="예: IF, WB, IHC" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#C026D3] dark:focus:border-[#E879F9]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">권장 희석 비율 (Dilution)</label>
-              <input id="fDilution" type="text" placeholder="예: 1:500" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#C026D3] dark:focus:border-[#E879F9]" />
-            </div>
-          </div>
-          <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
-            <input id="fAliquot" type="checkbox" class="w-4 h-4 rounded accent-[#C026D3] dark:accent-[#E879F9]" />
-            <span class="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-white">분주(Aliquot) 완료됨</span>
-          </label>
-        </div>
-
-        <!-- 카테고리별 동적 필드: 소모품 -->
-        <div id="fieldsConsumable" class="hidden space-y-3 p-4 rounded-xl bg-[#D1FAE5]/60 dark:bg-[rgba(16,185,129,0.12)] border border-[#34D399] dark:border-[rgba(52,211,153,0.45)]">
-          <h3 class="text-xs font-extrabold text-[#059669] dark:text-[#6EE7B7] uppercase tracking-wider">소모품 전용 정보</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">규격 (Spec)</label>
-              <input id="fSpec" type="text" placeholder="예: 15mL, 200µL Filter" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">포장 단위</label>
-              <input id="fPackUnit" type="text" placeholder="예: 500ea/Box" class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981]" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">재주문 링크 (URL)</label>
-            <input id="fReorderUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 text-sm bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#059669] dark:focus:border-[#10B981]" />
-          </div>
-        </div>
-
-        <!-- 메모 -->
-        <div>
-          <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">메모 / 특이사항</label>
-          <textarea id="fMemo" rows="2" placeholder="보관 주의사항이나 주문 시 참고할 내용을 입력하세요." class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]"></textarea>
-        </div>
-      </form>
-
-      <!-- 모달 푸터 -->
-      <div class="px-6 py-4 border-t border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A]/80 flex items-center justify-end gap-2">
-        <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-[#475569] dark:text-[#CBD5E1] bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#263348] transition">취소</button>
-        <button id="saveItemBtn" type="submit" form="itemForm" class="px-5 py-2 rounded-xl text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#0284C7] to-[#2563EB] hover:from-[#0369A1] hover:to-[#1D4ED8] dark:from-[#00D2FF] dark:to-[#0099FF] dark:hover:from-[#38E8FF] dark:hover:to-[#1CA9FF] transition shadow-md shadow-[#2563EB]/30 dark:shadow-[0_0_16px_rgba(0,210,255,0.4)]">저장하기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 삭제 확인 커스텀 모달 -->
-  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-[#1E293B] rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#475569] w-full max-w-sm p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#FFE4E6] dark:bg-[#FF3B5C]/25 border border-[#FB7185] dark:border-[#FF3B5C] text-[#E11D48] dark:text-[#FF8FA3] flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-base font-extrabold text-[#0F172A] dark:text-white">품목 삭제</h3>
-          <p class="text-xs text-[#475569] dark:text-[#CBD5E1]">이 작업은 되돌릴 수 없습니다.</p>
-        </div>
-      </div>
-      <p id="deleteTargetName" class="text-sm text-[#0F172A] dark:text-white bg-[#F1F5F9] dark:bg-[#0F172A] p-3 rounded-xl border border-[#CBD5E1] dark:border-[#475569] font-bold"></p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-[#475569] dark:text-[#CBD5E1] bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] hover:text-[#0F172A] dark:hover:text-white">취소</button>
-        <button id="confirmDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#E11D48] hover:bg-[#BE123C] dark:bg-[#FF3B5C] dark:hover:bg-[#FF5C77] shadow-md shadow-[#E11D48]/30">삭제</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 최근 변경 이력 (활동 로그) 슬라이드 드로어 -->
-  <div id="logsDrawer" class="hidden fixed inset-0 z-50 bg-black/50 dark:bg-black/65 backdrop-blur-sm flex justify-end">
-    <div class="bg-white dark:bg-[#1E293B] border-l border-[#CBD5E1] dark:border-[#475569] w-full max-w-md h-full shadow-2xl flex flex-col">
-      <div class="px-5 py-4 border-b border-[#CBD5E1] dark:border-[#475569] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#0F172A]/80">
         <div class="flex items-center gap-2">
-          <svg class="w-5 h-5 text-[#0284C7] dark:text-[#00D4FF]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <h2 class="text-base font-extrabold text-[#0F172A] dark:text-white">최근 변경 이력</h2>
+          <button type="button" data-close-modal="modal-override"
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            취소
+          </button>
+          <button id="btn-save-override" type="button"
+            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
+            저장 및 동기화
+          </button>
         </div>
-        <button id="closeLogsBtn" type="button" class="p-1.5 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#E2E8F0] dark:hover:bg-[#263348]">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div id="logsList" class="flex-1 overflow-y-auto p-5 space-y-3">
-        <!-- JS로 렌더링 -->
       </div>
     </div>
   </div>
 
-  <!-- 토스트 알림 컨테이너 -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- 모달 2: 기준 설정 -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">⚙️ 당번 기준 설정</h3>
+        <button type="button" data-close-modal="modal-settings" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
 
-  <!-- Supabase 연동 및 앱 로직 -->
+      <div class="space-y-3 text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-indigo-800 text-xs">📚 저널 미팅 기준 (2026년 12월 16·30일 후 매달 2·4주 수요일, 1사이클 후 서영·종윤 합류)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
+              <input id="cfg-journal-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-journal-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-amber-800 text-xs">☕ 랩미팅 커피 기준 (매주 수요일 · 공휴일/휴회 시 이월)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
+              <input id="cfg-coffee-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-coffee-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-emerald-800 text-xs">🧪 tip 오토클레이브 기준 (격주 · 휴회/공휴일 스킵 없음)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 날짜</label>
+              <input id="cfg-auto-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-auto-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">누적 완료 횟수</label>
+              <input id="cfg-auto-completed" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+            <input id="cfg-holiday-skip" type="checkbox" class="rounded border-slate-300" />
+            <span>🇰🇷 한국 공휴일 수요일 자동 휴회(저널·커피 이월)</span>
+          </label>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">랩미팅 휴회 주간 추가 (해당 주 월요일 날짜 선택)</label>
+            <div class="flex gap-2">
+              <input id="cfg-skip-week-input" type="date" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <button id="btn-add-skip-week" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">추가</button>
+            </div>
+            <div id="skip-week-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-defaults" type="button"
+          class="px-3 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+          초기값으로 되돌리기
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="modal-settings"
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            취소
+          </button>
+          <button id="btn-save-settings" type="button"
+            class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+            저장 및 동기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 3: Supabase DB 설정 -->
+  <div id="modal-db" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">🗄️ Supabase 실시간 동기화 설정</h3>
+        <button type="button" data-close-modal="modal-db" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Project URL</label>
+          <input id="db-url-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Publishable / anon Key</label>
+          <input id="db-key-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Room ID</label>
+          <input id="db-room-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-close-modal="modal-db"
+          class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          닫기
+        </button>
+        <button id="btn-connect-db" type="button"
+          class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">
+          연결 및 불러오기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
   <script>
-    // =========================================================================
-    // [설정 완료] 사용자 Supabase 프로젝트 URL 및 Publishable Key 연동됨
-    // =========================================================================
-    const SUPABASE_URL = 'https://nyltrfbcxxvdkuizhcrz.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_ZXYrNAh4Lu1UXxbvSoA3Kw_n2g5hL3e';
+    const JOURNAL_BASE_9 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월"];
+    const JOURNAL_EXTENDED_11 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월", "서영", "종윤"];
+    const COFFEE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
+    const AUTOCLAVE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
 
-    // ==========================================
-    // 1. 테마 관리 (라이트 / 다크 / 자동)
-    // ==========================================
-    const THEME_STORAGE_KEY = 'labstock_theme';
-    const MEMBER_STORAGE_KEY = 'labstock_member_name';
-    const DEMO_ITEMS_KEY = 'labstock_demo_items_v1';
-    const DEMO_LOGS_KEY = 'labstock_demo_logs_v1';
-    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const ALL_MEMBERS = Array.from(new Set([
+      ...JOURNAL_EXTENDED_11,
+      ...COFFEE_9,
+      ...AUTOCLAVE_9
+    ])).sort((a, b) => a.localeCompare(b, "ko"));
 
-    function applyTheme(mode) {
-      const isDark = mode === 'dark' || (mode === 'auto' && systemDarkQuery.matches);
-      document.documentElement.classList.toggle('dark', isDark);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    const KR_HOLIDAYS = new Set([
+      "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02",
+      "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-06", "2026-08-15", "2026-08-17",
+      "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09",
+      "2026-12-25",
+      "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01",
+      "2027-05-05", "2027-05-13", "2027-06-06", "2027-06-07", "2027-08-15", "2027-08-16",
+      "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09",
+      "2027-10-11", "2027-12-25",
+      "2028-01-01", "2028-01-26", "2028-01-27", "2028-01-28", "2028-03-01", "2028-05-02",
+      "2028-05-05", "2028-06-06", "2028-08-15", "2028-10-02", "2028-10-03", "2028-10-04",
+      "2028-10-09", "2028-12-25"
+    ]);
 
-      document.querySelectorAll('.theme-btn').forEach((btn) => {
-        const isActive = btn.dataset.themeBtn === mode;
-        if (isActive) {
-          btn.className =
-            'theme-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-sm dark:from-[#00D2FF] dark:to-[#0099FF] dark:text-[#0B1120]';
-        } else {
-          btn.className =
-            'theme-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white';
-        }
-      });
-    }
-
-    function initTheme() {
-      let saved = 'light';
-      try {
-        saved = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
-      } catch (e) {}
-      applyTheme(saved);
-
-      systemDarkQuery.addEventListener('change', () => {
-        let current = 'light';
-        try {
-          current = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
-        } catch (e) {}
-        if (current === 'auto') {
-          applyTheme('auto');
-        }
-      });
-
-      document.querySelectorAll('.theme-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const mode = btn.dataset.themeBtn;
-          try {
-            localStorage.setItem(THEME_STORAGE_KEY, mode);
-          } catch (e) {}
-          applyTheme(mode);
-          const labels = { light: '라이트 모드', dark: '다크 모드', auto: '시스템 자동 모드' };
-          showToast(`${labels[mode]}로 전환되었습니다.`, 'info');
-        });
-      });
-    }
-
-    // ==========================================
-    // 2. 앱 상태 및 샘플 데이터
-    // ==========================================
-    let supabaseClient = null;
-    let isSupabaseMode = false;
-    let inventoryItems = [];
-    let activityLogs = [];
-    let pendingDeleteId = null;
-
-    const filterState = {
-      category: 'all',
-      search: '',
-      temp: 'all',
-      lowStockOnly: false,
-      expiringOnly: false,
+    const DEFAULT_DB = {
+      url: "https://nyltrfbcxxvdkuizhcrz.supabase.co",
+      key: "sb_publishable_ZXYrNAh4Lu1UXxbvSoA3Kw_n2g5hL3e",
+      room: "default_lab_room"
     };
 
-    function getRelativeDateString(daysFromNow) {
-      const d = new Date();
-      d.setDate(d.getDate() + daysFromNow);
-      return d.toISOString().split('T')[0];
+    const DEFAULT_CONFIG = {
+      journalAnchorDate: "2026-12-16",
+      journalAnchorAssignee: "병화",
+      coffeeAnchorDate: "2026-12-09",
+      coffeeAnchorAssignee: "효열",
+      autoclaveAnchorDate: "2026-12-09",
+      autoclaveAnchorAssignee: "시은",
+      autoclaveCompletedCount: 0,
+      skipHolidays: true,
+      manualSkipMondays: [],
+      meetingOverrides: {} // { "2026-12-07": { date: "2026-12-10", reason: "..." } }
+    };
+
+    const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
+    const STORAGE_CONFIG_KEY = "lab_duty_config_v1";
+    const STORAGE_DB_KEY = "lab_duty_db_v1";
+
+    function safeGet(key, fallback = null) {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
     }
 
-    const SAMPLE_ITEMS = [
-      {
-        category: 'reagent',
-        name: 'Lipofectamine 3000 Transfection Reagent',
-        manufacturer: 'Thermo Fisher',
-        catNo: 'L3000015',
-        storageTemp: '4°C',
-        location: '냉장고 #1 선반 A-2',
-        quantity: 1.5,
-        unit: 'mL',
-        minStock: 1,
-        lotNo: '2849102',
-        expDate: '2027-03-15',
-        openedDate: '2026-10-02',
-        msdsUrl: 'https://www.thermofisher.com',
-        memo: '사용 후 즉시 4°C 보관, 얼리지 말 것',
-        updatedBy: '김연구',
-        updatedAt: Date.now() - 1000 * 60 * 35,
-      },
-      {
-        category: 'reagent',
-        name: '10x PBS (Phosphate Buffered Saline)',
-        manufacturer: 'Welgene',
-        catNo: 'LB 004-02',
-        storageTemp: 'RT',
-        location: '시약장 B-1',
-        quantity: 2,
-        unit: 'Bottle',
-        minStock: 3,
-        lotNo: '260411',
-        expDate: '2027-08-30',
-        openedDate: '2026-11-10',
-        msdsUrl: '',
-        memo: '1L 대용량, 재고 부족 시 5병 단위 주문',
-        updatedBy: '이박사',
-        updatedAt: Date.now() - 1000 * 60 * 120,
-      },
-      {
-        category: 'reagent',
-        name: 'Paraformaldehyde 4% in PBS',
-        manufacturer: 'Biosesang',
-        catNo: 'PC2031-100-00',
-        storageTemp: '4°C',
-        location: '냉장고 #1 도어 포켓',
-        quantity: 350,
-        unit: 'mL',
-        minStock: 200,
-        lotNo: 'PF2601',
-        expDate: getRelativeDateString(14),
-        openedDate: '2026-09-15',
-        msdsUrl: '',
-        memo: '흄후드 내에서만 취급',
-        updatedBy: '박석사',
-        updatedAt: Date.now() - 1000 * 60 * 240,
-      },
-      {
-        category: 'antibody',
-        name: 'Anti-Myosin7A Polyclonal Antibody',
-        manufacturer: 'Proteus Biosciences',
-        catNo: '25-6790',
-        storageTemp: '-20°C',
-        location: '항체박스 #1 - A3',
-        quantity: 40,
-        unit: 'µL',
-        minStock: 50,
-        target: 'Myosin7A',
-        host: 'Rabbit',
-        application: 'IF, IHC',
-        dilution: '1:500',
-        aliquot: true,
-        memo: '10µL씩 분주 완료 (4튜브 남음)',
-        updatedBy: '김연구',
-        updatedAt: Date.now() - 1000 * 60 * 60 * 5,
-      },
-      {
-        category: 'antibody',
-        name: 'Goat anti-Rabbit IgG (H+L) Alexa Fluor 488',
-        manufacturer: 'Invitrogen',
-        catNo: 'A-11008',
-        storageTemp: '4°C',
-        location: '암실 냉장고 #2',
-        quantity: 180,
-        unit: 'µL',
-        minStock: 100,
-        target: 'Rabbit IgG',
-        host: 'Goat',
-        application: 'IF',
-        dilution: '1:1000',
-        aliquot: true,
-        memo: '차광 보관 필수',
-        updatedBy: '최연구원',
-        updatedAt: Date.now() - 1000 * 60 * 60 * 18,
-      },
-      {
-        category: 'antibody',
-        name: 'Anti-β-Actin Monoclonal Antibody',
-        manufacturer: 'Santa Cruz',
-        catNo: 'sc-47778',
-        storageTemp: '4°C',
-        location: '항체박스 #2 - B1',
-        quantity: 120,
-        unit: 'µL',
-        minStock: 50,
-        target: 'β-Actin',
-        host: 'Mouse',
-        application: 'WB, IF',
-        dilution: '1:2000',
-        aliquot: false,
-        memo: 'WB Loading Control용',
-        updatedBy: '이박사',
-        updatedAt: Date.now() - 1000 * 60 * 60 * 30,
-      },
-      {
-        category: 'consumable',
-        name: '15mL Conical Centrifuge Tube',
-        manufacturer: 'SPL Life Sciences',
-        catNo: '50015',
-        storageTemp: 'RT',
-        location: '소모품 랙 C-2',
-        quantity: 4,
-        unit: 'Box',
-        minStock: 2,
-        spec: '15mL / Sterile',
-        packUnit: '500ea/Box',
-        reorderUrl: 'https://www.spllifesciences.com',
-        memo: 'Rack 포장 타입',
-        updatedBy: '박석사',
-        updatedAt: Date.now() - 1000 * 60 * 60 * 48,
-      },
-      {
-        category: 'consumable',
-        name: '200µL Filter Pipette Tips',
-        manufacturer: 'Axygen',
-        catNo: 'TF-200-R-S',
-        storageTemp: 'RT',
-        location: '소모품 랙 A-1',
-        quantity: 1,
-        unit: 'Box',
-        minStock: 3,
-        spec: '200µL / RNase-free',
-        packUnit: '960ea/Box',
-        reorderUrl: '',
-        memo: 'PCR 벤치 공용 팁 - 빠른 재주문 필요',
-        updatedBy: '최연구원',
-        updatedAt: Date.now() - 1000 * 60 * 15,
-      },
-    ];
-
-    // ==========================================
-    // 3. 유틸리티 함수
-    // ==========================================
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function normalizeSupabaseUrl(raw) {
+      let u = (raw || "").trim();
+      if (!u) return DEFAULT_DB.url;
+      u = u.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+      return u;
     }
 
-    function getCurrentMemberName() {
-      const val = document.getElementById('currentMemberInput').value.trim();
-      return val || '익명 랩원';
+    function parseYMD(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
     }
 
-    function formatTimeAgo(timestamp) {
-      if (!timestamp) return '-';
-      const ms = typeof timestamp === 'number' ? timestamp : new Date(timestamp).getTime();
-      if (isNaN(ms)) return '-';
-      const diff = Date.now() - ms;
-      const mins = Math.floor(diff / 60000);
-      if (mins < 1) return '방금 전';
-      if (mins < 60) return `${mins}분 전`;
-      const hours = Math.floor(mins / 60);
-      if (hours < 24) return `${hours}시간 전`;
-      const days = Math.floor(hours / 24);
-      if (days < 7) return `${days}일 전`;
-      const d = new Date(ms);
-      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    function toYMD(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
 
-    function getExpirationStatus(expDateStr) {
-      if (!expDateStr) return null;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const exp = new Date(expDateStr);
-      exp.setHours(0, 0, 0, 0);
-      const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0) return { type: 'expired', label: `만료 (${Math.abs(diffDays)}일 지남)`, days: diffDays };
-      if (diffDays <= 30) return { type: 'soon', label: `D-${diffDays} 임박`, days: diffDays };
-      return { type: 'ok', label: expDateStr, days: diffDays };
+    function addDays(date, days) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+      return d;
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const colors = {
-        info: 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)] shadow-lg',
-        success: 'bg-[#D1FAE5] dark:bg-[#0F172A]/95 text-[#059669] dark:text-[#6EE7B7] border border-[#34D399] dark:border-[rgba(52,211,153,0.45)] shadow-lg',
-        warning: 'bg-[#FEF3C7] dark:bg-[#0F172A]/95 text-[#B45309] dark:text-[#FBBF24] border border-[#FBBF24] dark:border-[rgba(251,191,36,0.45)] shadow-lg',
-        error: 'bg-[#FFE4E6] dark:bg-[#0F172A]/95 text-[#E11D48] dark:text-[#FB7185] border border-[#FB7185] dark:border-[rgba(251,113,133,0.45)] shadow-lg',
-      };
-      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('translate-y-2', 'opacity-0');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
+    function getMondayOf(date) {
+      const day = date.getDay(); // 0=Sun..6=Sat
+      const diff = day === 0 ? -6 : 1 - day;
+      return addDays(date, diff);
     }
 
-    function updateSyncBadge(mode) {
-      const badge = document.getElementById('syncBadge');
-      if (mode === 'supabase') {
-        badge.className =
-          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#D1FAE5] text-[#059669] border border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)]';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#059669] dark:bg-[#10B981] animate-pulse"></span> 🟢 실시간 동기화';
-      } else {
-        badge.className =
-          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FBBF24] dark:bg-[rgba(245,158,11,0.18)] dark:text-[#FBBF24] dark:border-[rgba(251,191,36,0.45)]';
-        badge.innerHTML = '🟡 로컬 데모 모드';
-      }
+    function formatShortDate(date) {
+      const wd = ["일", "월", "화", "수", "목", "금", "토"][date.getDay()];
+      return `${date.getMonth() + 1}/${date.getDate()}(${wd})`;
     }
 
-    // ==========================================
-    // 4. DB 스키마 매핑 (lab_items / lab_logs)
-    // ==========================================
-    function dbRowToItem(row) {
-      const d = row.details || {};
-      return {
-        id: row.id,
-        name: row.name,
-        category: row.category,
-        manufacturer: row.manufacturer || '',
-        catNo: row.cat_no || '',
-        location: row.location || '',
-        quantity: Number(row.quantity ?? 0),
-        unit: row.unit || 'ea',
-        minStock: Number(row.min_stock ?? 0),
-        storageTemp: d.storageTemp || 'RT',
-        memo: d.memo || '',
-        // 시약 전용
-        lotNo: d.lotNo || '',
-        expDate: d.expDate || '',
-        openedDate: d.openedDate || '',
-        msdsUrl: d.msdsUrl || '',
-        // 항체 전용
-        target: d.target || '',
-        host: d.host || 'Rabbit',
-        application: d.application || '',
-        dilution: d.dilution || '',
-        aliquot: Boolean(d.aliquot),
-        // 소모품 전용
-        spec: d.spec || '',
-        packUnit: d.packUnit || '',
-        reorderUrl: d.reorderUrl || '',
-        // 수정 메타
-        updatedBy: row.updated_by || '-',
-        updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
-      };
+    function formatWeekRange(monday) {
+      const sunday = addDays(monday, 6);
+      return `${monday.getMonth() + 1}/${monday.getDate()} ~ ${sunday.getMonth() + 1}/${sunday.getDate()}`;
     }
 
-    function itemToDbPayload(item) {
-      const details = {
-        storageTemp: item.storageTemp || 'RT',
-        memo: item.memo || '',
-      };
-      if (item.category === 'reagent') {
-        details.lotNo = item.lotNo || '';
-        details.expDate = item.expDate || '';
-        details.openedDate = item.openedDate || '';
-        details.msdsUrl = item.msdsUrl || '';
-      } else if (item.category === 'antibody') {
-        details.target = item.target || '';
-        details.host = item.host || 'Rabbit';
-        details.application = item.application || '';
-        details.dilution = item.dilution || '';
-        details.aliquot = Boolean(item.aliquot);
-      } else if (item.category === 'consumable') {
-        details.spec = item.spec || '';
-        details.packUnit = item.packUnit || '';
-        details.reorderUrl = item.reorderUrl || '';
-      }
-
-      return {
-        name: item.name,
-        category: item.category,
-        manufacturer: item.manufacturer || null,
-        cat_no: item.catNo || null,
-        location: item.location || null,
-        quantity: Number(item.quantity ?? 0),
-        unit: item.unit || 'ea',
-        min_stock: Number(item.minStock ?? 0),
-        details,
-        updated_by: item.updatedBy || getCurrentMemberName(),
-        updated_at: new Date().toISOString(),
-      };
+    function getDdayLabel(targetDate) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+      const diffDays = Math.round((target - today) / 86400000);
+      if (diffDays === 0) return "오늘";
+      if (diffDays > 0) return `D-${diffDays}`;
+      return `D+${Math.abs(diffDays)}`;
     }
 
-    // ==========================================
-    // 5. 데이터 계층 (Supabase + 로컬 데모 폴백)
-    // ==========================================
-    function isValidSupabaseConfig() {
-      return (
-        SUPABASE_URL &&
-        SUPABASE_KEY &&
-        !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
-        !SUPABASE_KEY.includes('YOUR_SUPABASE_ANON_KEY') &&
-        SUPABASE_URL.startsWith('http')
-      );
-    }
+    let state = {
+      selectedUser: safeGet(STORAGE_USER_KEY, ""),
+      weekOffset: 0,
+      spanWeeks: 10,
+      config: loadInitialConfig(),
+      db: loadInitialDb(),
+      pollTimer: null
+    };
 
-    async function initDataLayer() {
-      const loadingEl = document.getElementById('loadingState');
-      loadingEl.classList.remove('hidden');
-
-      if (isValidSupabaseConfig() && window.supabase) {
-        try {
-          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-          isSupabaseMode = true;
-          updateSyncBadge('supabase');
-
-          await Promise.all([fetchSupabaseItems(), fetchSupabaseLogs()]);
-          subscribeSupabaseRealtime();
-        } catch (err) {
-          console.error('Supabase 초기화 오류:', err);
-          showToast('Supabase 연결에 실패하여 로컬 데모 모드로 전환합니다.', 'error');
-          initLocalDemoMode();
-        }
-      } else {
-        initLocalDemoMode();
-      }
-
-      loadingEl.classList.add('hidden');
-      renderAll();
-    }
-
-    function initLocalDemoMode() {
-      isSupabaseMode = false;
-      updateSyncBadge('demo');
+    function loadInitialConfig() {
       try {
-        const storedItems = localStorage.getItem(DEMO_ITEMS_KEY);
-        const storedLogs = localStorage.getItem(DEMO_LOGS_KEY);
-        if (storedItems) {
-          inventoryItems = JSON.parse(storedItems);
-        } else {
-          inventoryItems = SAMPLE_ITEMS.map((item, idx) => ({
-            ...item,
-            id: `demo-${Date.now()}-${idx}`,
-          }));
-          localStorage.setItem(DEMO_ITEMS_KEY, JSON.stringify(inventoryItems));
+        const params = new URLSearchParams(window.location.search);
+        const raw = safeGet(STORAGE_CONFIG_KEY);
+        let base = { ...DEFAULT_CONFIG };
+        if (raw) {
+          base = { ...base, ...JSON.parse(raw) };
         }
-        if (storedLogs) {
-          activityLogs = JSON.parse(storedLogs);
-        } else {
-          activityLogs = [
-            {
-              id: `log-init`,
-              item_name: '샘플 데이터 8종',
-              action: '초기화',
-              user_name: '시스템',
-              created_at: new Date().toISOString(),
-            },
-          ];
-          localStorage.setItem(DEMO_LOGS_KEY, JSON.stringify(activityLogs));
+        if (params.get("cfg")) {
+          const decoded = JSON.parse(decodeURIComponent(params.get("cfg")));
+          base = { ...base, ...decoded };
         }
-      } catch (e) {
-        inventoryItems = SAMPLE_ITEMS.map((item, idx) => ({ ...item, id: `demo-${idx}` }));
-        activityLogs = [];
+        return base;
+      } catch {
+        return { ...DEFAULT_CONFIG };
       }
     }
 
-    function saveLocalDemoState() {
+    function loadInitialDb() {
       try {
-        localStorage.setItem(DEMO_ITEMS_KEY, JSON.stringify(inventoryItems));
-        localStorage.setItem(DEMO_LOGS_KEY, JSON.stringify(activityLogs.slice(0, 50)));
-      } catch (e) {}
-    }
-
-    async function fetchSupabaseItems() {
-      const { data, error } = await supabaseClient
-        .from('lab_items')
-        .select('*')
-        .order('updated_at', { ascending: false });
-
-      if (error) {
-        console.error('lab_items 조회 오류:', error);
-        showToast(`재고 조회 오류: ${error.message}`, 'error');
-        return;
-      }
-      inventoryItems = (data || []).map(dbRowToItem);
-    }
-
-    async function fetchSupabaseLogs() {
-      const { data, error } = await supabaseClient
-        .from('lab_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (error) {
-        console.error('lab_logs 조회 오류:', error);
-        return;
-      }
-      activityLogs = data || [];
-    }
-
-    function subscribeSupabaseRealtime() {
-      supabaseClient
-        .channel('labstock-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'lab_items' }, async () => {
-          await fetchSupabaseItems();
-          renderAll();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'lab_logs' }, async () => {
-          await fetchSupabaseLogs();
-          renderLogs();
-        })
-        .subscribe((status) => {
-          if (status === 'CHANNEL_ERROR') {
-            showToast('실시간 구독 연결에 일시적인 오류가 발생했습니다.', 'warning');
-          }
-        });
-    }
-
-    async function addActivityLog(itemName, action) {
-      const userName = getCurrentMemberName();
-      if (isSupabaseMode) {
-        const { error } = await supabaseClient.from('lab_logs').insert([
-          {
-            item_name: itemName,
-            action,
-            user_name: userName,
-          },
-        ]);
-        if (error) console.error('로그 기록 오류:', error);
-      } else {
-        activityLogs.unshift({
-          id: `log-${Date.now()}-${Math.random()}`,
-          item_name: itemName,
-          action,
-          user_name: userName,
-          created_at: new Date().toISOString(),
-        });
-        saveLocalDemoState();
-        renderLogs();
-      }
-    }
-
-    async function createItem(itemData) {
-      const member = getCurrentMemberName();
-      if (isSupabaseMode) {
-        const payload = itemToDbPayload({ ...itemData, updatedBy: member });
-        const { error } = await supabaseClient.from('lab_items').insert([payload]);
-        if (error) {
-          showToast(`등록 실패: ${error.message}`, 'error');
-          return false;
-        }
-        await addActivityLog(itemData.name, '등록');
-        await fetchSupabaseItems();
-        await fetchSupabaseLogs();
-        renderAll();
-        return true;
-      } else {
-        const newItem = {
-          ...itemData,
-          id: `demo-${Date.now()}`,
-          updatedBy: member,
-          updatedAt: Date.now(),
-        };
-        inventoryItems.unshift(newItem);
-        saveLocalDemoState();
-        await addActivityLog(itemData.name, '등록');
-        renderAll();
-        return true;
-      }
-    }
-
-    async function updateItem(id, itemData) {
-      const member = getCurrentMemberName();
-      if (isSupabaseMode) {
-        const payload = itemToDbPayload({ ...itemData, updatedBy: member });
-        const { error } = await supabaseClient.from('lab_items').update(payload).eq('id', id);
-        if (error) {
-          showToast(`수정 실패: ${error.message}`, 'error');
-          return false;
-        }
-        await addActivityLog(itemData.name, '수정');
-        await fetchSupabaseItems();
-        await fetchSupabaseLogs();
-        renderAll();
-        return true;
-      } else {
-        const idx = inventoryItems.findIndex((i) => i.id === id);
-        if (idx !== -1) {
-          inventoryItems[idx] = {
-            ...inventoryItems[idx],
-            ...itemData,
-            id,
-            updatedBy: member,
-            updatedAt: Date.now(),
+        const raw = safeGet(STORAGE_DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            url: normalizeSupabaseUrl(parsed.url || DEFAULT_DB.url),
+            key: (parsed.key || DEFAULT_DB.key).trim(),
+            room: (parsed.room || DEFAULT_DB.room).trim()
           };
-          saveLocalDemoState();
-          await addActivityLog(itemData.name, '수정');
-          renderAll();
         }
-        return true;
+      } catch {}
+      return { ...DEFAULT_DB };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    function isMeetingDaySkipped(meetingDate, mondayStr) {
+      if ((state.config.manualSkipMondays || []).includes(mondayStr)) {
+        return { skipped: true, reason: "랩미팅 휴회 주간" };
       }
-    }
-
-    async function adjustQuantity(id, delta) {
-      const item = inventoryItems.find((i) => i.id === id);
-      if (!item) return;
-
-      const step = item.unit === 'µL' ? 10 : item.unit === 'mL' && item.quantity < 10 ? 0.5 : 1;
-      const nextQty = Math.max(0, Number((Number(item.quantity) + delta * step).toFixed(2)));
-      if (nextQty === Number(item.quantity)) return;
-
-      const member = getCurrentMemberName();
-      const actionDesc = `수량 변경 (${item.quantity} → ${nextQty} ${item.unit})`;
-
-      if (isSupabaseMode) {
-        const { error } = await supabaseClient
-          .from('lab_items')
-          .update({
-            quantity: nextQty,
-            updated_by: member,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', id);
-
-        if (error) {
-          showToast(`수량 변경 실패: ${error.message}`, 'error');
-          return;
-        }
-        await addActivityLog(item.name, actionDesc);
-        await fetchSupabaseItems();
-        await fetchSupabaseLogs();
-        renderAll();
-      } else {
-        item.quantity = nextQty;
-        item.updatedBy = member;
-        item.updatedAt = Date.now();
-        saveLocalDemoState();
-        await addActivityLog(item.name, actionDesc);
-        renderAll();
+      const ymd = toYMD(meetingDate);
+      if (state.config.skipHolidays && KR_HOLIDAYS.has(ymd)) {
+        return { skipped: true, reason: "한국 공휴일 휴회" };
       }
-      showToast(`${item.name}: ${nextQty} ${item.unit}`, 'success');
+      return { skipped: false, reason: "" };
     }
 
-    async function deleteItemById(id) {
-      const target = inventoryItems.find((i) => i.id === id);
-      if (!target) return;
-
-      if (isSupabaseMode) {
-        const { error } = await supabaseClient.from('lab_items').delete().eq('id', id);
-        if (error) {
-          showToast(`삭제 실패: ${error.message}`, 'error');
-          return;
-        }
-        await addActivityLog(target.name, '삭제');
-        await fetchSupabaseItems();
-        await fetchSupabaseLogs();
-        renderAll();
-      } else {
-        inventoryItems = inventoryItems.filter((i) => i.id !== id);
-        saveLocalDemoState();
-        await addActivityLog(target.name, '삭제');
-        renderAll();
+    function getWeekMeetingDate(monday) {
+      const mStr = toYMD(monday);
+      const ov = (state.config.meetingOverrides || {})[mStr];
+      if (ov && ov.date) {
+        return {
+          date: parseYMD(ov.date),
+          overridden: true,
+          reason: ov.reason || "일정 변경"
+        };
       }
-      showToast(`'${target.name}' 품목이 삭제되었습니다.`, 'warning');
-    }
-
-    async function seedSampleDataToSupabase() {
-      if (!isSupabaseMode) return;
-      const btn = document.getElementById('seedDbBtn');
-      btn.disabled = true;
-      btn.textContent = '샘플 데이터 등록 중...';
-
-      try {
-        const payloads = SAMPLE_ITEMS.map((item) => itemToDbPayload(item));
-        const { error } = await supabaseClient.from('lab_items').insert(payloads);
-        if (error) {
-          showToast(`샘플 등록 실패: ${error.message}`, 'error');
-        } else {
-          await addActivityLog('샘플 데이터 8종', '초기화');
-          await fetchSupabaseItems();
-          await fetchSupabaseLogs();
-          renderAll();
-          showToast('샘플 데이터 8종이 Supabase DB에 등록되었습니다!', 'success');
-        }
-      } catch (e) {
-        showToast('샘플 데이터 등록 중 오류가 발생했습니다.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
-          <span>샘플 데이터 8종 DB에 넣기</span>
-        `;
-      }
-    }
-
-    // ==========================================
-    // 6. 필터링 및 렌더링
-    // ==========================================
-    function getFilteredItems() {
-      const q = filterState.search.trim().toLowerCase();
-      return inventoryItems.filter((item) => {
-        if (filterState.category !== 'all' && item.category !== filterState.category) return false;
-        if (filterState.temp !== 'all' && (item.storageTemp || '기타') !== filterState.temp) return false;
-        if (filterState.lowStockOnly && Number(item.quantity) > Number(item.minStock || 0)) return false;
-        if (filterState.expiringOnly) {
-          if (item.category !== 'reagent' || !item.expDate) return false;
-          const exp = getExpirationStatus(item.expDate);
-          if (!exp || exp.type === 'ok') return false;
-        }
-        if (q) {
-          const searchable = [
-            item.name,
-            item.manufacturer,
-            item.catNo,
-            item.location,
-            item.lotNo,
-            item.target,
-            item.spec,
-            item.memo,
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
-          if (!searchable.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderStats() {
-      const total = inventoryItems.length;
-      const reagents = inventoryItems.filter((i) => i.category === 'reagent').length;
-      const antibodies = inventoryItems.filter((i) => i.category === 'antibody').length;
-      const consumables = inventoryItems.filter((i) => i.category === 'consumable').length;
-      const lowStock = inventoryItems.filter((i) => Number(i.quantity) <= Number(i.minStock || 0)).length;
-      const expiring = inventoryItems.filter((i) => {
-        if (i.category !== 'reagent' || !i.expDate) return false;
-        const exp = getExpirationStatus(i.expDate);
-        return exp && exp.type !== 'ok';
-      }).length;
-
-      const frozen = inventoryItems.filter((i) => i.storageTemp === '-80°C' || i.storageTemp === '-20°C').length;
-      const fridge = inventoryItems.filter((i) => i.storageTemp === '4°C').length;
-      const rt = inventoryItems.filter((i) => i.storageTemp === 'RT').length;
-      const other = total - frozen - fridge - rt;
-
-      document.getElementById('statTotal').textContent = total;
-      document.getElementById('statReagents').textContent = reagents;
-      document.getElementById('statAntibodies').textContent = antibodies;
-      document.getElementById('statConsumables').textContent = consumables;
-      document.getElementById('statLowStock').textContent = lowStock;
-      document.getElementById('statExpiring').textContent = expiring;
-      document.getElementById('statFrozen').textContent = frozen;
-      document.getElementById('statFridge').textContent = fridge;
-      document.getElementById('statRT').textContent = rt;
-      document.getElementById('statOtherTemp').textContent = other;
-    }
-
-    function getCategoryBadge(cat) {
-      if (cat === 'reagent') {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#E0F2FE] text-[#0284C7] border border-[#38BDF8] dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)]">시약</span>';
-      }
-      if (cat === 'antibody') {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FAE8FF] text-[#C026D3] border border-[#E879F9] dark:bg-[rgba(217,70,239,0.16)] dark:text-[#F0ABFC] dark:border-[rgba(232,121,249,0.45)]">항체</span>';
-      }
-      return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#D1FAE5] text-[#059669] border border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)]">소모품</span>';
-    }
-
-    function getTempBadge(temp) {
-      const styles = {
-        '-80°C': 'bg-indigo-100 text-indigo-700 border-indigo-400 dark:bg-[rgba(99,102,241,0.18)] dark:text-[#C7D2FE] dark:border-[rgba(129,140,248,0.45)]',
-        '-20°C': 'bg-[#E0F2FE] text-[#0284C7] border-[#38BDF8] dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)]',
-        '4°C': 'bg-sky-100 text-sky-700 border-sky-400 dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)]',
-        'RT': 'bg-[#D1FAE5] text-[#059669] border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)]',
+      return {
+        date: addDays(monday, 2), // 수요일
+        overridden: false,
+        reason: ""
       };
-      const cls = styles[temp] || 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1] dark:bg-[#0F172A] dark:text-[#CBD5E1] dark:border-[#475569]';
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${cls}">${escapeHtml(temp || '기타')}</span>`;
     }
 
-    function getDetailTagsHtml(item) {
-      const tags = [];
-      if (item.category === 'reagent') {
-        if (item.lotNo) {
-          tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">Lot: ${escapeHtml(item.lotNo)}</span>`);
-        }
-        if (item.expDate) {
-          const exp = getExpirationStatus(item.expDate);
-          if (exp.type === 'expired') {
-            tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#FFE4E6] dark:bg-[rgba(244,63,94,0.18)] border border-[#FB7185] dark:border-[rgba(251,113,133,0.45)] text-[#E11D48] dark:text-[#FB7185] font-bold text-[11px]">⚠ ${exp.label}</span>`);
-          } else if (exp.type === 'soon') {
-            tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#FEF3C7] dark:bg-[rgba(245,158,11,0.18)] border border-[#FBBF24] dark:border-[rgba(251,191,36,0.45)] text-[#B45309] dark:text-[#FBBF24] font-bold text-[11px]">⏳ ${exp.label}</span>`);
+    function isJournalScheduledForWeek(monday) {
+      const mStr = toYMD(monday);
+      const y = monday.getFullYear();
+      const m = monday.getMonth() + 1;
+      const d = monday.getDate();
+
+      // 2026년 12월 예외 주간: 12/16 주간(월: 2026-12-14), 12/30 주간(월: 2026-12-28)
+      if (y === 2026 && m === 12) {
+        return mStr === "2026-12-14" || mStr === "2026-12-28";
+      }
+
+      // 그 외 주간: 해당 월의 둘째·넷째 주(8~14일, 22~28일 주간 기준)
+      return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
+    }
+
+    function computeScheduleForRange(startMonday, countWeeks) {
+      const rows = [];
+      let journalTurnCount = 0;
+      let coffeeTurnCount = 0;
+
+      // 기준점(anchor) 이전/이후 상대 계산을 위해 2026-12-07 주간부터 순차 시뮬레이션
+      const simStart = getMondayOf(parseYMD("2026-12-07"));
+      const totalSimWeeks = Math.max(
+        countWeeks + Math.round((startMonday - simStart) / (7 * 86400000)) + 2,
+        60
+      );
+
+      // 기준 담당자 시작 인덱스 찾기
+      let journalIdx = JOURNAL_BASE_9.indexOf(state.config.journalAnchorAssignee);
+      if (journalIdx < 0) journalIdx = 7; // 병화
+
+      let coffeeIdx = COFFEE_9.indexOf(state.config.coffeeAnchorAssignee);
+      if (coffeeIdx < 0) coffeeIdx = 1; // 효열
+
+      let autoBaseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveAnchorAssignee);
+      if (autoBaseIdx < 0) autoBaseIdx = 3; // 시은
+
+      const autoAnchorMonday = getMondayOf(parseYMD(state.config.autoclaveAnchorDate || "2026-12-09"));
+      const completedOffset = Number(state.config.autoclaveCompletedCount || 0);
+
+      for (let i = 0; i < totalSimWeeks; i++) {
+        const mon = addDays(simStart, i * 7);
+        const monStr = toYMD(mon);
+        const meetingInfo = getWeekMeetingDate(mon);
+        const skipInfo = meetingInfo.overridden
+          ? { skipped: false, reason: "" }
+          : isMeetingDaySkipped(meetingInfo.date, monStr);
+
+        // 1) 저널 미팅 계산 (현재 남은 병화·해월 + 다음 1사이클 9명 이후 서영·종윤 합류)
+        const journalScheduled = isJournalScheduledForWeek(mon);
+        let journalAssignee = null;
+        let journalJoinedNew = false;
+
+        if (journalScheduled && !skipInfo.skipped) {
+          // 2026-12-14 주는 병화(인덱스 7), 2026-12-28 주는 해월(인덱스 8)부터 시작하도록 정렬
+          const seqBeforeJoin = 11; // 병화, 해월(2) + 승현~해월 1사이클(9) = 11회차까지 9명 순환
+          if (journalTurnCount < seqBeforeJoin) {
+            const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
+            journalAssignee = JOURNAL_BASE_9[idx];
           } else {
-            tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">Exp: ${escapeHtml(item.expDate)}</span>`);
+            const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
+            journalAssignee = JOURNAL_EXTENDED_11[afterIdx];
+            if (journalAssignee === "서영" || journalAssignee === "종윤") {
+              journalJoinedNew = true;
+            }
           }
+          journalTurnCount += 1;
         }
-        if (item.msdsUrl) {
-          tags.push(`<a href="${escapeHtml(item.msdsUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-md bg-[#E0F2FE] dark:bg-[rgba(14,165,233,0.16)] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)] text-[#0284C7] dark:text-[#7DD3FC] hover:underline text-[11px] font-bold">MSDS ↗</a>`);
+
+        // 2) 커피 당번 계산 (매주 수요일 기준, 휴회/공휴일 시 다음 주로 이월)
+        let coffeeAssignee = null;
+        if (!skipInfo.skipped) {
+          coffeeAssignee = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
+          coffeeTurnCount += 1;
         }
-      } else if (item.category === 'antibody') {
-        if (item.target) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#FAE8FF] dark:bg-[rgba(217,70,239,0.16)] border border-[#E879F9] dark:border-[rgba(232,121,249,0.45)] text-[#C026D3] dark:text-[#F0ABFC] font-bold text-[11px]">Target: ${escapeHtml(item.target)}</span>`);
-        if (item.host) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">${escapeHtml(item.host)}</span>`);
-        if (item.application) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">${escapeHtml(item.application)}</span>`);
-        if (item.dilution) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">${escapeHtml(item.dilution)}</span>`);
-        if (item.aliquot) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#D1FAE5] dark:bg-[rgba(16,185,129,0.16)] border border-[#34D399] dark:border-[rgba(52,211,153,0.45)] text-[#059669] dark:text-[#6EE7B7] text-[11px] font-bold">분주됨</span>`);
-      } else if (item.category === 'consumable') {
-        if (item.spec) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#D1FAE5] dark:bg-[rgba(16,185,129,0.16)] border border-[#34D399] dark:border-[rgba(52,211,153,0.45)] text-[#059669] dark:text-[#6EE7B7] font-bold text-[11px]">${escapeHtml(item.spec)}</span>`);
-        if (item.packUnit) tags.push(`<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] text-[11px] font-semibold">${escapeHtml(item.packUnit)}</span>`);
-        if (item.reorderUrl) {
-          tags.push(`<a href="${escapeHtml(item.reorderUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-md bg-[#E0F2FE] dark:bg-[rgba(14,165,233,0.16)] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)] text-[#0284C7] dark:text-[#7DD3FC] hover:underline text-[11px] font-bold">재주문 ↗</a>`);
+
+        // 3) tip 오토클레이브 계산 (휴회/공휴일 무관, 2주 간격 + 완료 체크 시 자동 다음 사람)
+        const weekDiffFromAutoAnchor = Math.round((mon - autoAnchorMonday) / (7 * 86400000));
+        const isAutoclaveWeek = ((weekDiffFromAutoAnchor % 2) + 2) % 2 === 0;
+        const biweeklyStep = Math.floor(weekDiffFromAutoAnchor / 2);
+        const autoclaveAssignee = isAutoclaveWeek
+          ? AUTOCLAVE_9[(((autoBaseIdx + biweeklyStep + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length]
+          : null;
+
+        if (mon >= startMonday && rows.length < countWeeks) {
+          rows.push({
+            monday: mon,
+            mondayStr: monStr,
+            meetingDate: meetingInfo.date,
+            overridden: meetingInfo.overridden,
+            overrideReason: meetingInfo.reason,
+            skipped: skipInfo.skipped,
+            skipReason: skipInfo.reason,
+            journalScheduled,
+            journalAssignee,
+            journalJoinedNew,
+            coffeeAssignee,
+            isAutoclaveWeek,
+            autoclaveAssignee
+          });
         }
       }
-      if (item.memo) {
-        tags.push(`<span class="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate max-w-[200px]" title="${escapeHtml(item.memo)}">📝 ${escapeHtml(item.memo)}</span>`);
-      }
-      return tags.join('');
-    }
 
-    function renderInventory() {
-      const filtered = getFilteredItems();
-      const emptyState = document.getElementById('emptyState');
-      const seedDbContainer = document.getElementById('seedDbContainer');
-      const tableBody = document.getElementById('inventoryTableBody');
-      const mobileContainer = document.getElementById('mobileCardContainer');
-
-      if (filtered.length === 0) {
-        emptyState.classList.remove('hidden');
-        // Supabase 연결 상태이고 전체 DB가 비어 있을 때만 샘플 데이터 넣기 버튼 노출
-        if (isSupabaseMode && inventoryItems.length === 0) {
-          seedDbContainer.classList.remove('hidden');
-        } else {
-          seedDbContainer.classList.add('hidden');
-        }
-        tableBody.innerHTML = '';
-        mobileContainer.innerHTML = '';
-        return;
-      }
-      emptyState.classList.add('hidden');
-
-      // 1) 데스크톱 테이블 렌더링
-      tableBody.innerHTML = filtered
-        .map((item) => {
-          const isLow = Number(item.quantity) <= Number(item.minStock || 0);
-          return `
-            <tr class="hover:bg-[#F8FAFC] dark:hover:bg-[#263348]/80 transition ${isLow ? 'bg-[#FFE4E6]/45 dark:bg-[#FF3B5C]/10' : ''}">
-              <td class="py-3.5 px-4 align-top">
-                <div class="flex items-start gap-2">
-                  <div class="mt-0.5">${getCategoryBadge(item.category)}</div>
-                  <div>
-                    <div class="font-bold text-[#0F172A] dark:text-white flex items-center gap-1.5 flex-wrap">
-                      <span>${escapeHtml(item.name)}</span>
-                      ${isLow ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#FFE4E6] text-[#E11D48] border border-[#FB7185] dark:bg-[#FF3B5C]/28 dark:text-[#FF8FA3] dark:border-[#FF3B5C]">재고 부족</span>' : ''}
-                    </div>
-                    <div class="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">
-                      ${escapeHtml(item.manufacturer || '-')} ${item.catNo ? `· <span class="font-mono font-semibold text-[#0F172A] dark:text-white">${escapeHtml(item.catNo)}</span>` : ''}
-                    </div>
-                  </div>
-                </div>
-              </td>
-              <td class="py-3.5 px-4 align-top">
-                <div class="flex flex-col gap-1 items-start">
-                  ${getTempBadge(item.storageTemp)}
-                  <span class="text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">${escapeHtml(item.location || '-')}</span>
-                </div>
-              </td>
-              <td class="py-3.5 px-4 align-top">
-                <div class="flex flex-wrap gap-1.5 max-w-xs">
-                  ${getDetailTagsHtml(item) || '<span class="text-xs text-[#94A3B8]">-</span>'}
-                </div>
-              </td>
-              <td class="py-3.5 px-4 align-top">
-                <div class="flex flex-col items-center">
-                  <div class="inline-flex items-center bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl p-1 border border-[#CBD5E1] dark:border-[#475569]">
-                    <button data-action="dec" data-id="${escapeHtml(item.id)}" class="qty-btn w-7 h-7 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] text-[#0F172A] dark:text-white hover:bg-[#FFE4E6] hover:text-[#E11D48] hover:border-[#FB7185] dark:hover:bg-[#FF3B5C]/30 dark:hover:text-[#FF8FA3] dark:hover:border-[#FF3B5C] font-bold flex items-center justify-center transition" title="수량 감소">−</button>
-                    <span class="px-3 text-sm font-extrabold min-w-[68px] text-center ${isLow ? 'text-[#E11D48] dark:text-[#FF5C77]' : 'text-[#0F172A] dark:text-white'}">
-                      ${item.quantity} <span class="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">${escapeHtml(item.unit)}</span>
-                    </span>
-                    <button data-action="inc" data-id="${escapeHtml(item.id)}" class="qty-btn w-7 h-7 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] text-[#0F172A] dark:text-white hover:bg-[#E0F2FE] hover:text-[#0284C7] hover:border-[#38BDF8] dark:hover:bg-[#00D4FF]/30 dark:hover:text-[#67E8F9] dark:hover:border-[#00D4FF] font-bold flex items-center justify-center transition" title="수량 증가">+</button>
-                  </div>
-                  <span class="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mt-1">최소 기준: ${item.minStock ?? 0} ${escapeHtml(item.unit)}</span>
-                </div>
-              </td>
-              <td class="py-3.5 px-4 align-top">
-                <div class="text-xs font-bold text-[#0F172A] dark:text-white">${escapeHtml(item.updatedBy || '-')}</div>
-                <div class="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">${formatTimeAgo(item.updatedAt)}</div>
-              </td>
-              <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
-                <button data-action="edit" data-id="${escapeHtml(item.id)}" class="row-btn p-1.5 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#0284C7] hover:bg-[#E0F2FE] dark:hover:text-[#67E8F9] dark:hover:bg-[#00D4FF]/20 transition" title="수정">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button data-action="delete" data-id="${escapeHtml(item.id)}" class="row-btn p-1.5 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#E11D48] hover:bg-[#FFE4E6] dark:hover:text-[#FF8FA3] dark:hover:bg-[#FF3B5C]/25 transition" title="삭제">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      // 2) 모바일/태블릿 카드 렌더링
-      mobileContainer.innerHTML = filtered
-        .map((item) => {
-          const isLow = Number(item.quantity) <= Number(item.minStock || 0);
-          return `
-            <div class="p-4 space-y-3 ${isLow ? 'bg-[#FFE4E6]/45 dark:bg-[#FF3B5C]/10' : ''}">
-              <div class="flex items-start justify-between gap-2">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${getCategoryBadge(item.category)}
-                    ${getTempBadge(item.storageTemp)}
-                    ${isLow ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#FFE4E6] text-[#E11D48] border border-[#FB7185] dark:bg-[#FF3B5C]/28 dark:text-[#FF8FA3] dark:border-[#FF3B5C]">재고 부족</span>' : ''}
-                  </div>
-                  <h3 class="font-bold text-[#0F172A] dark:text-white text-sm">${escapeHtml(item.name)}</h3>
-                  <p class="text-xs text-[#475569] dark:text-[#CBD5E1]">
-                    ${escapeHtml(item.manufacturer || '-')} ${item.catNo ? `· ${escapeHtml(item.catNo)}` : ''} · ${escapeHtml(item.location || '위치 미지정')}
-                  </p>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button data-action="edit" data-id="${escapeHtml(item.id)}" class="row-btn p-2 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#0284C7] hover:bg-[#E0F2FE] dark:hover:text-[#67E8F9] dark:hover:bg-[#00D4FF]/20">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button data-action="delete" data-id="${escapeHtml(item.id)}" class="row-btn p-2 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#E11D48] hover:bg-[#FFE4E6] dark:hover:text-[#FF8FA3] dark:hover:bg-[#FF3B5C]/25">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap gap-1.5">
-                ${getDetailTagsHtml(item)}
-              </div>
-
-              <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] dark:border-[#475569]/70">
-                <div class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                  수정: <span class="text-[#0F172A] dark:text-white font-bold">${escapeHtml(item.updatedBy || '-')}</span> (${formatTimeAgo(item.updatedAt)})
-                </div>
-                <div class="inline-flex items-center bg-[#F1F5F9] dark:bg-[#0F172A] rounded-xl p-1 border border-[#CBD5E1] dark:border-[#475569]">
-                  <button data-action="dec" data-id="${escapeHtml(item.id)}" class="qty-btn w-8 h-8 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] text-[#0F172A] dark:text-white font-bold flex items-center justify-center">−</button>
-                  <span class="px-3 text-sm font-extrabold ${isLow ? 'text-[#E11D48] dark:text-[#FF5C77]' : 'text-[#0F172A] dark:text-white'}">
-                    ${item.quantity} <span class="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">${escapeHtml(item.unit)}</span>
-                  </span>
-                  <button data-action="inc" data-id="${escapeHtml(item.id)}" class="qty-btn w-8 h-8 rounded-lg bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] text-[#0F172A] dark:text-white font-bold flex items-center justify-center">+</button>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function renderLogs() {
-      const container = document.getElementById('logsList');
-      if (activityLogs.length === 0) {
-        container.innerHTML = '<p class="text-sm text-[#64748B] dark:text-[#94A3B8] text-center py-8">아직 기록된 변경 이력이 없습니다.</p>';
-        return;
-      }
-
-      container.innerHTML = activityLogs
-        .map((log) => {
-          const action = log.action || '';
-          let badgeCls = 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] dark:bg-[#0F172A] dark:text-[#CBD5E1] dark:border-[#475569]';
-          if (action.startsWith('등록')) {
-            badgeCls = 'bg-[#D1FAE5] text-[#059669] border border-[#34D399] dark:bg-[rgba(16,185,129,0.16)] dark:text-[#6EE7B7] dark:border-[rgba(52,211,153,0.45)]';
-          } else if (action.startsWith('수량 변경')) {
-            badgeCls = 'bg-[#E0F2FE] text-[#0284C7] border border-[#38BDF8] dark:bg-[rgba(14,165,233,0.16)] dark:text-[#7DD3FC] dark:border-[rgba(56,189,248,0.45)]';
-          } else if (action.startsWith('수정')) {
-            badgeCls = 'bg-[#FEF3C7] text-[#B45309] border border-[#FBBF24] dark:bg-[rgba(245,158,11,0.18)] dark:text-[#FBBF24] dark:border-[rgba(251,191,36,0.45)]';
-          } else if (action.startsWith('삭제')) {
-            badgeCls = 'bg-[#FFE4E6] text-[#E11D48] border border-[#FB7185] dark:bg-[rgba(244,63,94,0.18)] dark:text-[#FB7185] dark:border-[rgba(251,113,133,0.45)]';
-          }
-
-          return `
-            <div class="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badgeCls}">${escapeHtml(action)}</span>
-                <span class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">${formatTimeAgo(log.created_at)}</span>
-              </div>
-              <div class="text-sm font-bold text-[#0F172A] dark:text-white">${escapeHtml(log.item_name)}</div>
-              <div class="text-xs text-[#475569] dark:text-[#CBD5E1]">작업자: <b class="text-[#0F172A] dark:text-white">${escapeHtml(log.user_name || '-')}</b></div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function updateFilterBanner() {
-      const banner = document.getElementById('activeFilterBanner');
-      const textEl = document.getElementById('activeFilterText');
-      if (filterState.expiringOnly) {
-        textEl.textContent = '유효기간 30일 이내 임박/만료 시약만 표시 중입니다.';
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
+      return rows;
     }
 
     function renderAll() {
-      renderStats();
-      updateFilterBanner();
-      renderInventory();
-      renderLogs();
+      const now = new Date();
+      const currentMonday = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+      const activeMonday = addDays(currentMonday, state.weekOffset * 7);
+
+      renderMemberChips();
+      renderWeekHeader(currentMonday, activeMonday);
+
+      const rangeRows = computeScheduleForRange(activeMonday, Math.max(state.spanWeeks, 28));
+      const currentRow = rangeRows[0];
+
+      renderWeeklyCards(currentRow);
+      renderPersonalBanner(currentMonday, rangeRows);
+      renderScheduleTable(rangeRows.slice(0, state.spanWeeks), currentMonday);
+      renderRotationOverview(currentRow);
+      renderFooter();
+      updateSpanButtons();
     }
 
-    // ==========================================
-    // 7. 모달 및 CSV 내보내기 로직
-    // ==========================================
-    function toggleCategoryFields(cat) {
-      document.getElementById('fieldsReagent').classList.toggle('hidden', cat !== 'reagent');
-      document.getElementById('fieldsAntibody').classList.toggle('hidden', cat !== 'antibody');
-      document.getElementById('fieldsConsumable').classList.toggle('hidden', cat !== 'consumable');
+    function renderMemberChips() {
+      const container = document.getElementById("member-chips");
+      container.innerHTML = ALL_MEMBERS.map((name) => {
+        const active = state.selectedUser === name;
+        return `
+          <button type="button" data-user="${name}"
+            class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+              active
+                ? "bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }">
+            ${name}
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-user]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const u = btn.getAttribute("data-user");
+          state.selectedUser = state.selectedUser === u ? "" : u;
+          safeSet(STORAGE_USER_KEY, state.selectedUser);
+          renderAll();
+        });
+      });
     }
 
-    function openItemModal(item = null) {
-      const form = document.getElementById('itemForm');
-      form.reset();
+    function renderWeekHeader(currentMonday, activeMonday) {
+      const diffWeeks = Math.round((activeMonday - currentMonday) / (7 * 86400000));
+      let relLabel = "이번 주";
+      if (diffWeeks === -1) relLabel = "지난 주";
+      else if (diffWeeks < -1) relLabel = `${Math.abs(diffWeeks)}주 전`;
+      else if (diffWeeks === 1) relLabel = "다음 주";
+      else if (diffWeeks > 1) relLabel = `${diffWeeks}주 뒤`;
 
-      if (item) {
-        document.getElementById('modalTitle').textContent = '물품 정보 수정';
-        document.getElementById('editItemId').value = item.id;
-        const radio = form.querySelector(`input[name="category"][value="${item.category}"]`);
-        if (radio) radio.checked = true;
-        toggleCategoryFields(item.category);
+      document.getElementById("week-title-box").innerHTML = `
+        <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
+          ${activeMonday.getFullYear()}년 ${activeMonday.getMonth() + 1}월 · ${formatWeekRange(activeMonday)}
+        </div>
+        <div class="text-xs font-semibold text-indigo-600">${relLabel}</div>
+      `;
+    }
 
-        document.getElementById('fName').value = item.name || '';
-        document.getElementById('fManufacturer').value = item.manufacturer || '';
-        document.getElementById('fCatNo').value = item.catNo || '';
-        document.getElementById('fStorageTemp').value = item.storageTemp || 'RT';
-        document.getElementById('fLocation').value = item.location || '';
-        document.getElementById('fQuantity').value = item.quantity ?? 0;
-        document.getElementById('fUnit').value = item.unit || 'ea';
-        document.getElementById('fMinStock').value = item.minStock ?? 1;
+    function renderWeeklyCards(row) {
+      const user = state.selectedUser;
+      const isMyJournal = user && row.journalAssignee === user;
+      const isMyCoffee = user && row.coffeeAssignee === user;
+      const isMyAuto = user && row.autoclaveAssignee === user;
 
-        document.getElementById('fLotNo').value = item.lotNo || '';
-        document.getElementById('fExpDate').value = item.expDate || '';
-        document.getElementById('fOpenedDate').value = item.openedDate || '';
-        document.getElementById('fMsdsUrl').value = item.msdsUrl || '';
+      const journalBody = row.skipped
+        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
+        : !row.journalScheduled
+          ? `<div class="text-sm font-bold text-slate-500">이번 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
+          : `
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+              ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
+              ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
+            </div>
+            <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
+              예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
+              (${getDdayLabel(row.meetingDate)})
+              ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
+            </div>
+          `;
 
-        document.getElementById('fTarget').value = item.target || '';
-        document.getElementById('fHost').value = item.host || 'Rabbit';
-        document.getElementById('fApplication').value = item.application || '';
-        document.getElementById('fDilution').value = item.dilution || '';
-        document.getElementById('fAliquot').checked = Boolean(item.aliquot);
+      const coffeeBody = row.skipped
+        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 주로 순번이 이월됩니다.</div>`
+        : `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
+            ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
+          </div>
+          <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
+            미팅일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
+            (${getDdayLabel(row.meetingDate)})
+            ${row.overridden ? `<span class="ml-1 text-amber-700 font-semibold">[변경 반영]</span>` : ""}
+          </div>
+        `;
 
-        document.getElementById('fSpec').value = item.spec || '';
-        document.getElementById('fPackUnit').value = item.packUnit || '';
-        document.getElementById('fReorderUrl').value = item.reorderUrl || '';
-        document.getElementById('fMemo').value = item.memo || '';
-      } else {
-        document.getElementById('modalTitle').textContent = '새 물품 등록';
-        document.getElementById('editItemId').value = '';
-        toggleCategoryFields('reagent');
+      const autoBody = row.isAutoclaveWeek
+        ? `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
+            ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
+          </div>
+          <div class="text-xs text-slate-600 mt-1.5">
+            격주 진행 · 휴회 주간에도 정상 순환
+          </div>
+          <div class="mt-3 flex items-center gap-2 flex-wrap">
+            <button id="btn-complete-autoclave" type="button"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+              ✅ 돌렸어요 (다음 순번으로)
+            </button>
+            ${Number(state.config.autoclaveCompletedCount || 0) > 0 ? `
+              <button id="btn-undo-autoclave" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
+                ↩ 완료 취소 (${state.config.autoclaveCompletedCount}회)
+              </button>
+            ` : ""}
+          </div>
+        `
+        : `
+          <div class="text-sm font-bold text-slate-500">이번 주 오토클레이브 휴식 주간</div>
+          <div class="text-xs text-slate-400 mt-1">격주 순환(2주마다 돌아옵니다)</div>
+        `;
+
+      document.getElementById("weekly-cards").innerHTML = `
+        <div class="rounded-2xl border ${isMyJournal ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-indigo-600 mb-2">📚 저널 미팅</div>
+          ${journalBody}
+        </div>
+        <div class="rounded-2xl border ${isMyCoffee ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-amber-600 mb-2">☕ 랩미팅 커피</div>
+          ${coffeeBody}
+        </div>
+        <div class="rounded-2xl border ${isMyAuto ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-emerald-600 mb-2">🧪 tip 오토클레이브</div>
+          ${autoBody}
+        </div>
+      `;
+
+      const btnDone = document.getElementById("btn-complete-autoclave");
+      if (btnDone) {
+        btnDone.addEventListener("click", async () => {
+          state.config.autoclaveCompletedCount = Number(state.config.autoclaveCompletedCount || 0) + 1;
+          await persistConfig("오토클레이브 완료! 다음 순번으로 넘어갔습니다.");
+          renderAll();
+        });
       }
 
-      document.getElementById('itemModal').classList.remove('hidden');
+      const btnUndo = document.getElementById("btn-undo-autoclave");
+      if (btnUndo) {
+        btnUndo.addEventListener("click", async () => {
+          state.config.autoclaveCompletedCount = Math.max(0, Number(state.config.autoclaveCompletedCount || 0) - 1);
+          await persistConfig("직전 오토클레이브 완료 체크를 취소했습니다.");
+          renderAll();
+        });
+      }
     }
 
-    function closeItemModal() {
-      document.getElementById('itemModal').classList.add('hidden');
-    }
+    function renderPersonalBanner(currentMonday, rows) {
+      const banner = document.getElementById("personal-banner");
+      const user = state.selectedUser;
 
-    function exportToCsv() {
-      const items = getFilteredItems();
-      if (items.length === 0) {
-        showToast('내보낼 데이터가 없습니다.', 'warning');
+      if (!user) {
+        banner.innerHTML = `<div class="text-xs sm:text-sm text-slate-600">위에서 <strong>내 이름</strong>을 선택하면 이번 주 당번과 다가오는 다음 일정을 한눈에 보여드립니다.</div>`;
         return;
       }
 
-      const headers = ['카테고리', '품목명', '제조사', 'Cat. No.', '보관온도', '상세위치', '현재수량', '단위', '최소기준', '세부정보', '메모', '최근수정자'];
-      const catNames = { reagent: '시약', antibody: '항체', consumable: '소모품' };
+      const thisWeekRow = rows.find((r) => toYMD(r.monday) === toYMD(currentMonday));
+      const nowDuties = [];
+      if (thisWeekRow?.journalAssignee === user) nowDuties.push("📚 저널 미팅");
+      if (thisWeekRow?.coffeeAssignee === user) nowDuties.push("☕ 랩미팅 커피");
+      if (thisWeekRow?.autoclaveAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
 
-      const rows = items.map((i) => {
-        let detail = '';
-        if (i.category === 'reagent') detail = `Lot:${i.lotNo || '-'} / Exp:${i.expDate || '-'}`;
-        else if (i.category === 'antibody') detail = `Target:${i.target || '-'} / Host:${i.host || '-'} / ${i.dilution || '-'}`;
-        else detail = `Spec:${i.spec || '-'} / Pack:${i.packUnit || '-'}`;
+      const nextJournal = rows.find((r) => r.journalAssignee === user);
+      const nextCoffee = rows.find((r) => r.coffeeAssignee === user);
+      const nextAuto = rows.find((r) => r.autoclaveAssignee === user);
 
-        return [
-          catNames[i.category] || i.category,
-          i.name,
-          i.manufacturer,
-          i.catNo,
-          i.storageTemp,
-          i.location,
-          i.quantity,
-          i.unit,
-          i.minStock,
-          detail,
-          i.memo,
-          i.updatedBy,
-        ]
-          .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-          .join(',');
-      });
+      const fmtNext = (item, useMeetingDate) => {
+        if (!item) return "예정 없음";
+        const dt = useMeetingDate ? item.meetingDate : item.monday;
+        return `${formatShortDate(dt)} (${getDdayLabel(dt)})`;
+      };
 
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `LabStock_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('엑셀용 CSV 파일이 다운로드되었습니다.', 'success');
+      banner.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">
+              ${user}님 현황 ·
+              ${nowDuties.length > 0
+                ? `<span class="text-indigo-600">이번 주 당번: ${nowDuties.join(", ")}</span>`
+                : `<span class="text-slate-500">이번 주 예정 당번 없음</span>`}
+            </div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+              <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
+              <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
+              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
-    // ==========================================
-    // 8. 이벤트 바인딩 및 앱 시작
-    // ==========================================
-    function bindEvents() {
-      // 랩원 이름 저장
-      const memberInput = document.getElementById('currentMemberInput');
+    function renderScheduleTable(rows, currentMonday) {
+      const tbody = document.getElementById("schedule-tbody");
+      const user = state.selectedUser;
+
+      tbody.innerHTML = rows.map((r) => {
+        const isCurrent = toYMD(r.monday) === toYMD(currentMonday);
+        const jMatch = user && r.journalAssignee === user;
+        const cMatch = user && r.coffeeAssignee === user;
+        const aMatch = user && r.autoclaveAssignee === user;
+
+        const meetingCell = r.skipped
+          ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600">${r.skipReason}</span>`
+          : `<span class="tabular-nums font-medium ${r.overridden ? "text-indigo-700 font-bold" : "text-slate-700"}">${formatShortDate(r.meetingDate)}</span>${r.overridden ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold">변경</span>` : ""}`;
+
+        const journalCell = r.skipped
+          ? `<span class="text-xs text-slate-400">이월</span>`
+          : !r.journalScheduled
+            ? `<span class="text-xs text-slate-400">-</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}</span>`;
+
+        const coffeeCell = r.skipped
+          ? `<span class="text-xs text-slate-400">이월</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}</span>`;
+
+        const autoCell = r.isAutoclaveWeek
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}</span>`
+          : `<span class="text-xs text-slate-400">휴식</span>`;
+
+        return `
+          <tr class="${isCurrent ? "bg-slate-50/90 font-semibold" : "hover:bg-slate-50/50"}">
+            <td class="py-2.5 px-3 tabular-nums whitespace-nowrap">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">${formatWeekRange(r.monday)}</div>
+              ${isCurrent ? `<span class="text-[10px] font-bold text-indigo-600">이번 주</span>` : ""}
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${meetingCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${journalCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${coffeeCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${autoCell}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderRotationOverview(currentRow) {
+      const box = document.getElementById("rotation-overview");
+      const makeChips = (list, activeName, activeCls) => list.map((name) => {
+        const isNow = activeName === name;
+        return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isNow ? activeCls : "bg-slate-100 text-slate-700"}">${name}</span>`;
+      }).join("");
+
+      box.innerHTML = `
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-indigo-700">📚 저널 미팅 (1사이클 후 서영·종윤 합류)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalAssignee, "bg-indigo-600 text-white")}</div>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-amber-700">☕ 랩미팅 커피 (9명 순환)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (격주 · 완료 시 자동 다음 순번)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, currentRow?.autoclaveAssignee, "bg-emerald-600 text-white")}</div>
+        </div>
+      `;
+    }
+
+    function renderFooter() {
+      document.getElementById("footer-status").textContent =
+        `Room: ${state.db.room} · 오토클레이브 완료 누적: ${Number(state.config.autoclaveCompletedCount || 0)}회`;
+    }
+
+    function updateSpanButtons() {
+      const b10 = document.getElementById("btn-span-10");
+      const b28 = document.getElementById("btn-span-28");
+      if (state.spanWeeks === 10) {
+        b10.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
+        b28.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      } else {
+        b28.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
+        b10.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      }
+    }
+
+    function setSyncBadge(text, mode = "ok") {
+      const el = document.getElementById("sync-badge");
+      const dotColor = mode === "ok" ? "bg-emerald-500" : mode === "warn" ? "bg-amber-500" : "bg-rose-500";
+      const cls = mode === "ok"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : mode === "warn"
+          ? "bg-amber-50 text-amber-700 border-amber-200"
+          : "bg-rose-50 text-rose-700 border-rose-200";
+      el.className = `inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${cls}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span>${text}`;
+    }
+
+    async function fetchFromSupabase() {
+      const url = normalizeSupabaseUrl(state.db.url);
+      const key = (state.db.key || "").trim();
+      const room = (state.db.room || "default_lab_room").trim();
+      if (!url || !key) {
+        setSyncBadge("로컬 모드 (DB 미설정)", "warn");
+        return;
+      }
+
       try {
-        const savedName = localStorage.getItem(MEMBER_STORAGE_KEY);
-        if (savedName) memberInput.value = savedName;
-      } catch (e) {}
-      memberInput.addEventListener('change', () => {
-        try {
-          localStorage.setItem(MEMBER_STORAGE_KEY, memberInput.value.trim() || '김연구');
-        } catch (e) {}
+        const endpoint = `${url}/rest/v1/lab_duty_config?id=eq.${encodeURIComponent(room)}&select=config,updated_at`;
+        const res = await fetch(endpoint, {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0].config && Object.keys(data[0].config).length > 0) {
+          state.config = { ...DEFAULT_CONFIG, ...data[0].config };
+          safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+          renderAll();
+        }
+        setSyncBadge("실시간 동기화 연결됨", "ok");
+      } catch (err) {
+        setSyncBadge("DB 연결 확인 필요 (로컬 동작 중)", "warn");
+      }
+    }
+
+    async function pushToSupabase() {
+      const url = normalizeSupabaseUrl(state.db.url);
+      const key = (state.db.key || "").trim();
+      const room = (state.db.room || "default_lab_room").trim();
+      if (!url || !key) return;
+
+      try {
+        const endpoint = `${url}/rest/v1/lab_duty_config?on_conflict=id`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          },
+          body: JSON.stringify([{
+            id: room,
+            config: state.config,
+            updated_at: new Date().toISOString()
+          }])
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSyncBadge("실시간 동기화 연결됨", "ok");
+      } catch {
+        setSyncBadge("DB 저장 재시도 필요 (로컬 저장됨)", "warn");
+      }
+    }
+
+    async function persistConfig(toastMsg = "설정이 저장되었습니다.") {
+      safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+      await pushToSupabase();
+      showToast(toastMsg);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
       });
 
-      // 카테고리 탭 전환
-      document.querySelectorAll('.cat-tab').forEach((tab) => {
-        tab.addEventListener('click', () => {
-          filterState.category = tab.dataset.cat;
-          document.querySelectorAll('.cat-tab').forEach((t) => {
-            if (t.dataset.cat === filterState.category) {
-              t.className =
-                'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-sm shadow-[#2563EB]/30 dark:from-[#00D2FF] dark:to-[#0099FF] dark:text-[#0B1120] dark:shadow-[0_0_12px_rgba(0,210,255,0.45)]';
-            } else {
-              t.className =
-                'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white transition';
-            }
-          });
-          renderInventory();
+      document.getElementById("btn-prev-week").addEventListener("click", () => {
+        state.weekOffset -= 1;
+        renderAll();
+      });
+      document.getElementById("btn-this-week").addEventListener("click", () => {
+        state.weekOffset = 0;
+        renderAll();
+      });
+      document.getElementById("btn-next-week").addEventListener("click", () => {
+        state.weekOffset += 1;
+        renderAll();
+      });
+
+      document.getElementById("btn-span-10").addEventListener("click", () => {
+        state.spanWeeks = 10;
+        renderAll();
+      });
+      document.getElementById("btn-span-28").addEventListener("click", () => {
+        state.spanWeeks = 28;
+        renderAll();
+      });
+
+      document.getElementById("btn-clear-user").addEventListener("click", () => {
+        state.selectedUser = "";
+        safeSet(STORAGE_USER_KEY, "");
+        renderAll();
+      });
+
+      document.getElementById("btn-copy-link").addEventListener("click", async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("cfg", encodeURIComponent(JSON.stringify(state.config)));
+        try {
+          await navigator.clipboard.writeText(url.toString());
+          showToast("설정 포함 링크가 복사되었습니다!");
+        } catch {
+          showToast("링크 복사에 실패했습니다. 주소창을 직접 복사해 주세요.");
+        }
+      });
+
+      // 미팅 날짜 변경 모달
+      document.getElementById("btn-open-date-override").addEventListener("click", () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const existing = (state.config.meetingOverrides || {})[monStr];
+        const defaultDate = existing?.date || toYMD(addDays(activeMon, 2));
+
+        document.getElementById("override-week-label").textContent =
+          `대상 주간: ${activeMon.getFullYear()}년 ${activeMon.getMonth() + 1}월 (${formatWeekRange(activeMon)})`;
+        document.getElementById("override-date-input").value = defaultDate;
+        document.getElementById("override-reason-input").value = existing?.reason || "";
+        openModal("modal-override");
+      });
+
+      document.getElementById("btn-save-override").addEventListener("click", async () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const newDate = document.getElementById("override-date-input").value;
+        const reason = document.getElementById("override-reason-input").value.trim();
+
+        if (!newDate) {
+          showToast("변경할 날짜를 선택해 주세요.");
+          return;
+        }
+        state.config.meetingOverrides = {
+          ...(state.config.meetingOverrides || {}),
+          [monStr]: { date: newDate, reason }
+        };
+        closeModal("modal-override");
+        await persistConfig("미팅 날짜 변경이 저장 및 동기화되었습니다.");
+        renderAll();
+      });
+
+      document.getElementById("btn-reset-override").addEventListener("click", async () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const nextOv = { ...(state.config.meetingOverrides || {}) };
+        delete nextOv[monStr];
+        state.config.meetingOverrides = nextOv;
+        closeModal("modal-override");
+        await persistConfig("원래 수요일 일정으로 복구했습니다.");
+        renderAll();
+      });
+
+      // 기준 설정 모달
+      document.getElementById("btn-open-settings").addEventListener("click", () => {
+        const fillSelect = (selId, currentVal) => {
+          const sel = document.getElementById(selId);
+          sel.innerHTML = ALL_MEMBERS.map((m) => `<option value="${m}" ${m === currentVal ? "selected" : ""}>${m}</option>`).join("");
+        };
+        fillSelect("cfg-journal-assignee", state.config.journalAnchorAssignee);
+        fillSelect("cfg-coffee-assignee", state.config.coffeeAnchorAssignee);
+        fillSelect("cfg-auto-assignee", state.config.autoclaveAnchorAssignee);
+
+        document.getElementById("cfg-journal-date").value = state.config.journalAnchorDate;
+        document.getElementById("cfg-coffee-date").value = state.config.coffeeAnchorDate;
+        document.getElementById("cfg-auto-date").value = state.config.autoclaveAnchorDate;
+        document.getElementById("cfg-auto-completed").value = Number(state.config.autoclaveCompletedCount || 0);
+        document.getElementById("cfg-holiday-skip").checked = Boolean(state.config.skipHolidays);
+
+        renderSkipWeekList();
+        openModal("modal-settings");
+      });
+
+      document.getElementById("btn-add-skip-week").addEventListener("click", () => {
+        const val = document.getElementById("cfg-skip-week-input").value;
+        if (!val) return;
+        const monStr = toYMD(getMondayOf(parseYMD(val)));
+        const list = new Set(state.config.manualSkipMondays || []);
+        list.add(monStr);
+        state.config.manualSkipMondays = Array.from(list).sort();
+        renderSkipWeekList();
+      });
+
+      document.getElementById("btn-save-settings").addEventListener("click", async () => {
+        state.config.journalAnchorDate = document.getElementById("cfg-journal-date").value || DEFAULT_CONFIG.journalAnchorDate;
+        state.config.journalAnchorAssignee = document.getElementById("cfg-journal-assignee").value;
+        state.config.coffeeAnchorDate = document.getElementById("cfg-coffee-date").value || DEFAULT_CONFIG.coffeeAnchorDate;
+        state.config.coffeeAnchorAssignee = document.getElementById("cfg-coffee-assignee").value;
+        state.config.autoclaveAnchorDate = document.getElementById("cfg-auto-date").value || DEFAULT_CONFIG.autoclaveAnchorDate;
+        state.config.autoclaveAnchorAssignee = document.getElementById("cfg-auto-assignee").value;
+        state.config.autoclaveCompletedCount = Math.max(0, Number(document.getElementById("cfg-auto-completed").value || 0));
+        state.config.skipHolidays = document.getElementById("cfg-holiday-skip").checked;
+
+        closeModal("modal-settings");
+        await persistConfig("당번 기준 설정이 저장되었습니다.");
+        renderAll();
+      });
+
+      document.getElementById("btn-reset-defaults").addEventListener("click", async () => {
+        state.config = { ...DEFAULT_CONFIG };
+        closeModal("modal-settings");
+        await persistConfig("기본값으로 되돌렸습니다.");
+        renderAll();
+      });
+
+      // DB 설정 모달
+      document.getElementById("btn-open-db").addEventListener("click", () => {
+        document.getElementById("db-url-input").value = state.db.url;
+        document.getElementById("db-key-input").value = state.db.key;
+        document.getElementById("db-room-input").value = state.db.room;
+        openModal("modal-db");
+      });
+
+      document.getElementById("btn-connect-db").addEventListener("click", async () => {
+        state.db = {
+          url: normalizeSupabaseUrl(document.getElementById("db-url-input").value),
+          key: document.getElementById("db-key-input").value.trim(),
+          room: (document.getElementById("db-room-input").value || "default_lab_room").trim()
+        };
+        safeSet(STORAGE_DB_KEY, JSON.stringify(state.db));
+        closeModal("modal-db");
+        await fetchFromSupabase();
+        await pushToSupabase();
+        renderAll();
+        showToast("DB 설정을 적용했습니다.");
+      });
+    }
+
+    function renderSkipWeekList() {
+      const box = document.getElementById("skip-week-list");
+      const list = state.config.manualSkipMondays || [];
+      if (list.length === 0) {
+        box.innerHTML = `<span class="text-xs text-slate-400">추가된 휴회 주간 없음</span>`;
+        return;
+      }
+      box.innerHTML = list.map((mStr) => `
+        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-semibold">
+          ${mStr} 주간
+          <button type="button" data-del-skip="${mStr}" class="text-rose-500 hover:text-rose-800 font-bold cursor-pointer">&times;</button>
+        </span>
+      `).join("");
+
+      box.querySelectorAll("[data-del-skip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-del-skip");
+          state.config.manualSkipMondays = (state.config.manualSkipMondays || []).filter((x) => x !== target);
+          renderSkipWeekList();
         });
       });
-
-      // 검색창
-      const searchInput = document.getElementById('searchInput');
-      const clearBtn = document.getElementById('clearSearchBtn');
-      searchInput.addEventListener('input', () => {
-        filterState.search = searchInput.value;
-        clearBtn.classList.toggle('hidden', !searchInput.value);
-        renderInventory();
-      });
-      clearBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        filterState.search = '';
-        clearBtn.classList.add('hidden');
-        renderInventory();
-      });
-
-      // 온도 필터 & 재고 부족 토글
-      document.getElementById('tempFilter').addEventListener('change', (e) => {
-        filterState.temp = e.target.value;
-        renderInventory();
-      });
-      document.getElementById('lowStockToggle').addEventListener('change', (e) => {
-        filterState.lowStockOnly = e.target.checked;
-        renderInventory();
-      });
-
-      // 대시보드 카드 클릭 필터링
-      document.getElementById('cardTotal').addEventListener('click', () => {
-        filterState.lowStockOnly = false;
-        filterState.expiringOnly = false;
-        document.getElementById('lowStockToggle').checked = false;
-        renderAll();
-      });
-      document.getElementById('cardLowStock').addEventListener('click', () => {
-        filterState.expiringOnly = false;
-        filterState.lowStockOnly = !filterState.lowStockOnly;
-        document.getElementById('lowStockToggle').checked = filterState.lowStockOnly;
-        renderAll();
-      });
-      document.getElementById('cardExpiring').addEventListener('click', () => {
-        filterState.lowStockOnly = false;
-        document.getElementById('lowStockToggle').checked = false;
-        filterState.expiringOnly = !filterState.expiringOnly;
-        renderAll();
-      });
-      document.getElementById('resetAllFiltersBtn').addEventListener('click', () => {
-        filterState.expiringOnly = false;
-        filterState.lowStockOnly = false;
-        filterState.temp = 'all';
-        filterState.search = '';
-        document.getElementById('lowStockToggle').checked = false;
-        document.getElementById('tempFilter').value = 'all';
-        document.getElementById('searchInput').value = '';
-        document.getElementById('clearSearchBtn').classList.add('hidden');
-        renderAll();
-      });
-
-      // 목록 내 버튼 위임 (수량 조절, 수정, 삭제)
-      const handleListClick = (e) => {
-        const btn = e.target.closest('button[data-action]');
-        if (!btn) return;
-        const { action, id } = btn.dataset;
-        if (action === 'inc') adjustQuantity(id, 1);
-        else if (action === 'dec') adjustQuantity(id, -1);
-        else if (action === 'edit') {
-          const item = inventoryItems.find((i) => i.id === id);
-          if (item) openItemModal(item);
-        } else if (action === 'delete') {
-          const item = inventoryItems.find((i) => i.id === id);
-          if (item) {
-            pendingDeleteId = id;
-            document.getElementById('deleteTargetName').textContent = item.name;
-            document.getElementById('deleteModal').classList.remove('hidden');
-          }
-        }
-      };
-      document.getElementById('inventoryTableBody').addEventListener('click', handleListClick);
-      document.getElementById('mobileCardContainer').addEventListener('click', handleListClick);
-
-      // 모달 열기/닫기 및 폼 제출
-      document.getElementById('openAddModalBtn').addEventListener('click', () => openItemModal(null));
-      document.getElementById('closeModalBtn').addEventListener('click', closeItemModal);
-      document.getElementById('cancelModalBtn').addEventListener('click', closeItemModal);
-
-      document.querySelectorAll('input[name="category"]').forEach((radio) => {
-        radio.addEventListener('change', (e) => toggleCategoryFields(e.target.value));
-      });
-
-      document.getElementById('itemForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const editId = document.getElementById('editItemId').value;
-        const category = document.querySelector('input[name="category"]:checked').value;
-        const itemData = {
-          category,
-          name: document.getElementById('fName').value.trim(),
-          manufacturer: document.getElementById('fManufacturer').value.trim(),
-          catNo: document.getElementById('fCatNo').value.trim(),
-          storageTemp: document.getElementById('fStorageTemp').value,
-          location: document.getElementById('fLocation').value.trim(),
-          quantity: Number(document.getElementById('fQuantity').value),
-          unit: document.getElementById('fUnit').value,
-          minStock: Number(document.getElementById('fMinStock').value || 0),
-          lotNo: document.getElementById('fLotNo').value.trim(),
-          expDate: document.getElementById('fExpDate').value,
-          openedDate: document.getElementById('fOpenedDate').value,
-          msdsUrl: document.getElementById('fMsdsUrl').value.trim(),
-          target: document.getElementById('fTarget').value.trim(),
-          host: document.getElementById('fHost').value,
-          application: document.getElementById('fApplication').value.trim(),
-          dilution: document.getElementById('fDilution').value.trim(),
-          aliquot: document.getElementById('fAliquot').checked,
-          spec: document.getElementById('fSpec').value.trim(),
-          packUnit: document.getElementById('fPackUnit').value.trim(),
-          reorderUrl: document.getElementById('fReorderUrl').value.trim(),
-          memo: document.getElementById('fMemo').value.trim(),
-        };
-
-        const ok = editId ? await updateItem(editId, itemData) : await createItem(itemData);
-        if (ok) {
-          closeItemModal();
-          showToast(editId ? '물품 정보가 수정되었습니다.' : '새 물품이 등록되었습니다.', 'success');
-        }
-      });
-
-      // 삭제 모달
-      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
-        pendingDeleteId = null;
-        document.getElementById('deleteModal').classList.add('hidden');
-      });
-      document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
-        if (pendingDeleteId) {
-          await deleteItemById(pendingDeleteId);
-          pendingDeleteId = null;
-        }
-        document.getElementById('deleteModal').classList.add('hidden');
-      });
-
-      // 변경 이력 드로어
-      document.getElementById('openLogsBtn').addEventListener('click', () => {
-        document.getElementById('logsDrawer').classList.remove('hidden');
-      });
-      document.getElementById('closeLogsBtn').addEventListener('click', () => {
-        document.getElementById('logsDrawer').classList.add('hidden');
-      });
-      document.getElementById('logsDrawer').addEventListener('click', (e) => {
-        if (e.target.id === 'logsDrawer') document.getElementById('logsDrawer').classList.add('hidden');
-      });
-
-      // CSV 내보내기 & 샘플 데이터 DB 시딩
-      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
-      document.getElementById('seedDbBtn').addEventListener('click', seedSampleDataToSupabase);
     }
 
-    // 앱 초기화
-    window.addEventListener('DOMContentLoaded', () => {
-      initTheme();
+    (async function init() {
       bindEvents();
-      initDataLayer();
-    });
+      renderAll();
+      await fetchFromSupabase();
+      state.pollTimer = setInterval(fetchFromSupabase, 15000);
+    })();
   </script>
 </body>
 </html>
