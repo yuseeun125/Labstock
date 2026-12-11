@@ -1,1198 +1,806 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>랩 미팅 · 오토클레이브 당번 확인</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-
-  <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg font-bold shadow-sm">
-          🧪
-        </div>
+<!-- ... existing code ... -->
+      <!-- 모달 헤더 -->
+      <div class="px-5 sm:px-6 py-4 border-b border-[#CBD5E1] dark:border-[#475569] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#0F172A]/80 shrink-0">
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
-              랩 미팅 · 오토클레이브 당번 확인
-            </h1>
-            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Supabase 실시간 연결 준비
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">
-            저널 미팅(12/16·30 후 2·4주 수요일, 1사이클 후 서영·종윤 합류) · 랩미팅 커피(매주 수요일) · tip 오토클레이브(격주 · 완료 시 자동 다음 순번)
-          </p>
+          <h2 id="modalTitle" class="text-lg font-extrabold text-[#0F172A] dark:text-white">물품 등록 / 관리</h2>
+          <p id="modalSubtitle" class="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5">단일 항목 또는 여러 품목을 한 번에 추가·수정할 수 있습니다.</p>
         </div>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btn-open-date-override" type="button"
-          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
-          📅 이 주 미팅 날짜 변경
-        </button>
-        <button id="btn-open-settings" type="button"
-          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
-          ⚙️ 기준 설정
-        </button>
-        <button id="btn-open-db" type="button"
-          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
-          🗄️ DB 설정
-        </button>
-        <button id="btn-copy-link" type="button"
-          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
-          🔗 링크 복사
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#E2E8F0] dark:hover:bg-[#263348] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
       </div>
-    </div>
-  </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <!-- 모달 3종 모드 탭 (단일 등록/수정 / 일괄 등록 / 일괄 수정) -->
+      <div id="modalModeTabs" class="px-5 sm:px-6 pt-3 pb-2 bg-[#F8FAFC] dark:bg-[#0F172A]/50 border-b border-[#CBD5E1] dark:border-[#475569] flex flex-wrap gap-2 shrink-0">
+        <button type="button" data-modal-mode="single" class="modal-mode-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+          단일 등록 / 수정
+        </button>
+        <button type="button" data-modal-mode="bulk-add" class="modal-mode-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+          일괄 등록 (여러 개 추가)
+        </button>
+        <button type="button" data-modal-mode="bulk-edit" class="modal-mode-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition">
+          일괄 수정 (다중 선택 수정)
+        </button>
+      </div>
 
-    <!-- 내 이름 선택 & 개인 상태 배너 -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <!-- [모드 1] 단일 등록 / 수정 폼 -->
+      <form id="itemForm" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="editItemId" />
+<!-- ... existing code ... -->
+        <!-- 메모 -->
         <div>
-          <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
-          <p class="text-xs text-slate-500">
-            이름을 선택하면 이번 주 당번 여부와 다가오는 다음 차례(D-day)를 바로 확인할 수 있습니다. (가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.)
-          </p>
+          <label class="block text-xs font-bold text-[#475569] dark:text-[#CBD5E1] mb-1">메모 / 특이사항</label>
+          <textarea id="fMemo" rows="2" placeholder="보관 주의사항이나 주문 시 참고할 내용을 입력하세요." class="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]"></textarea>
         </div>
-        <button id="btn-clear-user" type="button"
-          class="self-start sm:self-auto text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
-          선택 해제
-        </button>
-      </div>
-
-      <div id="member-chips" class="flex flex-wrap gap-2"></div>
-
-      <div id="personal-banner" class="rounded-xl p-4 bg-slate-50 border border-slate-200"></div>
-    </section>
-
-    <!-- 주차 네비게이션 -->
-    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3.5 shadow-xs">
-      <div class="flex items-center gap-2">
-        <button id="btn-prev-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
-          &lt; 이전 주
-        </button>
-        <button id="btn-this-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
-          이번 주
-        </button>
-        <button id="btn-next-week" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
-          다음 주 &gt;
-        </button>
-      </div>
-
-      <div id="week-title-box" class="text-left sm:text-right"></div>
-    </section>
-
-    <!-- 주간 당번 3카드 -->
-    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
-
-    <!-- 다가오는 일정표 -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
-          <p class="text-xs text-slate-500">
-            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 휴회 없이 격주 진행됩니다.
-          </p>
-        </div>
-        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button id="btn-span-10" type="button"
-            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
-            10주 보기
-          </button>
-          <button id="btn-span-28" type="button"
-            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
-            28주 보기 (합류 확인)
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[680px]">
-          <thead>
-            <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 bg-slate-50/80">
-              <th class="py-3 px-3 rounded-tl-lg">주차 / 기간</th>
-              <th class="py-3 px-3">미팅일 (수/변경)</th>
-              <th class="py-3 px-3">📚 저널 미팅</th>
-              <th class="py-3 px-3">☕ 랩미팅 커피</th>
-              <th class="py-3 px-3 rounded-tr-lg">🧪 tip 오토클레이브 (격주)</th>
-            </tr>
-          </thead>
-          <tbody id="schedule-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 전체 순번 로테이션 보기 -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-5">
-      <div>
-        <h2 class="text-base font-bold text-slate-900">전체 순번 로테이션</h2>
-        <p class="text-xs text-slate-500">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
-      </div>
-      <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-  </main>
-
-  <footer class="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <p>가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.</p>
-      <p id="footer-status" class="font-medium text-slate-600"></p>
-    </div>
-  </footer>
-
-  <!-- 모달 1: 이 주 미팅 날짜 변경 -->
-  <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
-        <button type="button" data-close-modal="modal-override" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
-      </div>
-      <p id="override-week-label" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg"></p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">변경할 미팅 날짜</label>
-          <input id="override-date-input" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">변경 사유 (선택)</label>
-          <input id="override-reason-input" type="text" placeholder="예: 교수님 일정으로 목요일 진행"
-            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-        </div>
-      </div>
-      <div class="flex items-center justify-between pt-2">
-        <button id="btn-reset-override" type="button"
-          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-          원래 수요일로 복구
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" data-close-modal="modal-override"
-            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            취소
-          </button>
-          <button id="btn-save-override" type="button"
-            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
-            저장 및 동기화
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 모달 2: 기준 설정 -->
-  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">⚙️ 당번 기준 설정</h3>
-        <button type="button" data-close-modal="modal-settings" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
-      </div>
-
-      <div class="space-y-3 text-sm">
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="font-bold text-indigo-800 text-xs">📚 저널 미팅 기준 (2026년 12월 16·30일 후 매달 2·4주 수요일, 1사이클 후 서영·종윤 합류)</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
-              <input id="cfg-journal-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-journal-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="font-bold text-amber-800 text-xs">☕ 랩미팅 커피 기준 (매주 수요일 · 공휴일/휴회 시 이월)</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
-              <input id="cfg-coffee-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-coffee-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
-            </div>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="font-bold text-emerald-800 text-xs">🧪 tip 오토클레이브 기준 (격주 · 휴회/공휴일 스킵 없음)</div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 날짜</label>
-              <input id="cfg-auto-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-auto-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">누적 완료 횟수</label>
-              <input id="cfg-auto-completed" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            </div>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-            <input id="cfg-holiday-skip" type="checkbox" class="rounded border-slate-300" />
-            <span>🇰🇷 한국 공휴일 수요일 자동 휴회(저널·커피 이월)</span>
-          </label>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">랩미팅 휴회 주간 추가 (해당 주 월요일 날짜 선택)</label>
-            <div class="flex gap-2">
-              <input id="cfg-skip-week-input" type="date" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-              <button id="btn-add-skip-week" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">추가</button>
-            </div>
-            <div id="skip-week-list" class="flex flex-wrap gap-1.5 mt-2"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between pt-2">
-        <button id="btn-reset-defaults" type="button"
-          class="px-3 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
-          초기값으로 되돌리기
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" data-close-modal="modal-settings"
-            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-            취소
-          </button>
-          <button id="btn-save-settings" type="button"
-            class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
-            저장 및 동기화
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 모달 3: Supabase DB 설정 -->
-  <div id="modal-db" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">🗄️ Supabase 실시간 동기화 설정</h3>
-        <button type="button" data-close-modal="modal-db" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Project URL</label>
-          <input id="db-url-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Publishable / anon Key</label>
-          <input id="db-key-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Room ID</label>
-          <input id="db-room-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button type="button" data-close-modal="modal-db"
-          class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-          닫기
-        </button>
-        <button id="btn-connect-db" type="button"
-          class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">
-          연결 및 불러오기
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 토스트 메시지 -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
-
-  <script>
-    const JOURNAL_BASE_9 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월"];
-    const JOURNAL_EXTENDED_11 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월", "서영", "종윤"];
-    const COFFEE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
-    const AUTOCLAVE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
-
-    const ALL_MEMBERS = Array.from(new Set([
-      ...JOURNAL_EXTENDED_11,
-      ...COFFEE_9,
-      ...AUTOCLAVE_9
-    ])).sort((a, b) => a.localeCompare(b, "ko"));
-
-    const KR_HOLIDAYS = new Set([
-      "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02",
-      "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-06", "2026-08-15", "2026-08-17",
-      "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09",
-      "2026-12-25",
-      "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01",
-      "2027-05-05", "2027-05-13", "2027-06-06", "2027-06-07", "2027-08-15", "2027-08-16",
-      "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09",
-      "2027-10-11", "2027-12-25",
-      "2028-01-01", "2028-01-26", "2028-01-27", "2028-01-28", "2028-03-01", "2028-05-02",
-      "2028-05-05", "2028-06-06", "2028-08-15", "2028-10-02", "2028-10-03", "2028-10-04",
-      "2028-10-09", "2028-12-25"
-    ]);
-
-    const DEFAULT_DB = {
-      url: "https://nyltrfbcxxvdkuizhcrz.supabase.co",
-      key: "sb_publishable_ZXYrNAh4Lu1UXxbvSoA3Kw_n2g5hL3e",
-      room: "default_lab_room"
-    };
-
-    const DEFAULT_CONFIG = {
-      journalAnchorDate: "2026-12-16",
-      journalAnchorAssignee: "병화",
-      coffeeAnchorDate: "2026-12-09",
-      coffeeAnchorAssignee: "효열",
-      autoclaveAnchorDate: "2026-12-09",
-      autoclaveAnchorAssignee: "시은",
-      autoclaveCompletedCount: 0,
-      skipHolidays: true,
-      manualSkipMondays: [],
-      meetingOverrides: {} // { "2026-12-07": { date: "2026-12-10", reason: "..." } }
-    };
-
-    const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
-    const STORAGE_CONFIG_KEY = "lab_duty_config_v1";
-    const STORAGE_DB_KEY = "lab_duty_db_v1";
-
-    function safeGet(key, fallback = null) {
-      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
-    }
-    function safeSet(key, val) {
-      try { localStorage.setItem(key, val); } catch {}
-    }
-
-    function normalizeSupabaseUrl(raw) {
-      let u = (raw || "").trim();
-      if (!u) return DEFAULT_DB.url;
-      u = u.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
-      return u;
-    }
-
-    function parseYMD(str) {
-      const [y, m, d] = str.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    function toYMD(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, "0");
-      const d = String(date.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function addDays(date, days) {
-      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-      return d;
-    }
-
-    function getMondayOf(date) {
-      const day = date.getDay(); // 0=Sun..6=Sat
-      const diff = day === 0 ? -6 : 1 - day;
-      return addDays(date, diff);
-    }
-
-    function formatShortDate(date) {
-      const wd = ["일", "월", "화", "수", "목", "금", "토"][date.getDay()];
-      return `${date.getMonth() + 1}/${date.getDate()}(${wd})`;
-    }
-
-    function formatWeekRange(monday) {
-      const sunday = addDays(monday, 6);
-      return `${monday.getMonth() + 1}/${monday.getDate()} ~ ${sunday.getMonth() + 1}/${sunday.getDate()}`;
-    }
-
-    function getDdayLabel(targetDate) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-      const diffDays = Math.round((target - today) / 86400000);
-      if (diffDays === 0) return "오늘";
-      if (diffDays > 0) return `D-${diffDays}`;
-      return `D+${Math.abs(diffDays)}`;
-    }
-
-    let state = {
-      selectedUser: safeGet(STORAGE_USER_KEY, ""),
-      weekOffset: 0,
-      spanWeeks: 10,
-      config: loadInitialConfig(),
-      db: loadInitialDb(),
-      pollTimer: null
-    };
-
-    function loadInitialConfig() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const raw = safeGet(STORAGE_CONFIG_KEY);
-        let base = { ...DEFAULT_CONFIG };
-        if (raw) {
-          base = { ...base, ...JSON.parse(raw) };
-        }
-        if (params.get("cfg")) {
-          const decoded = JSON.parse(decodeURIComponent(params.get("cfg")));
-          base = { ...base, ...decoded };
-        }
-        return base;
-      } catch {
-        return { ...DEFAULT_CONFIG };
-      }
-    }
-
-    function loadInitialDb() {
-      try {
-        const raw = safeGet(STORAGE_DB_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            url: normalizeSupabaseUrl(parsed.url || DEFAULT_DB.url),
-            key: (parsed.key || DEFAULT_DB.key).trim(),
-            room: (parsed.room || DEFAULT_DB.room).trim()
-          };
-        }
-      } catch {}
-      return { ...DEFAULT_DB };
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
-    }
-
-    function isMeetingDaySkipped(meetingDate, mondayStr) {
-      if ((state.config.manualSkipMondays || []).includes(mondayStr)) {
-        return { skipped: true, reason: "랩미팅 휴회 주간" };
-      }
-      const ymd = toYMD(meetingDate);
-      if (state.config.skipHolidays && KR_HOLIDAYS.has(ymd)) {
-        return { skipped: true, reason: "한국 공휴일 휴회" };
-      }
-      return { skipped: false, reason: "" };
-    }
-
-    function getWeekMeetingDate(monday) {
-      const mStr = toYMD(monday);
-      const ov = (state.config.meetingOverrides || {})[mStr];
-      if (ov && ov.date) {
-        return {
-          date: parseYMD(ov.date),
-          overridden: true,
-          reason: ov.reason || "일정 변경"
-        };
-      }
-      return {
-        date: addDays(monday, 2), // 수요일
-        overridden: false,
-        reason: ""
-      };
-    }
-
-    function isJournalScheduledForWeek(monday) {
-      const mStr = toYMD(monday);
-      const y = monday.getFullYear();
-      const m = monday.getMonth() + 1;
-      const d = monday.getDate();
-
-      // 2026년 12월 예외 주간: 12/16 주간(월: 2026-12-14), 12/30 주간(월: 2026-12-28)
-      if (y === 2026 && m === 12) {
-        return mStr === "2026-12-14" || mStr === "2026-12-28";
-      }
-
-      // 그 외 주간: 해당 월의 둘째·넷째 주(8~14일, 22~28일 주간 기준)
-      return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
-    }
-
-    function computeScheduleForRange(startMonday, countWeeks) {
-      const rows = [];
-      let journalTurnCount = 0;
-      let coffeeTurnCount = 0;
-
-      // 기준점(anchor) 이전/이후 상대 계산을 위해 2026-12-07 주간부터 순차 시뮬레이션
-      const simStart = getMondayOf(parseYMD("2026-12-07"));
-      const totalSimWeeks = Math.max(
-        countWeeks + Math.round((startMonday - simStart) / (7 * 86400000)) + 2,
-        60
-      );
-
-      // 기준 담당자 시작 인덱스 찾기
-      let journalIdx = JOURNAL_BASE_9.indexOf(state.config.journalAnchorAssignee);
-      if (journalIdx < 0) journalIdx = 7; // 병화
-
-      let coffeeIdx = COFFEE_9.indexOf(state.config.coffeeAnchorAssignee);
-      if (coffeeIdx < 0) coffeeIdx = 1; // 효열
-
-      let autoBaseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveAnchorAssignee);
-      if (autoBaseIdx < 0) autoBaseIdx = 3; // 시은
-
-      const autoAnchorMonday = getMondayOf(parseYMD(state.config.autoclaveAnchorDate || "2026-12-09"));
-      const completedOffset = Number(state.config.autoclaveCompletedCount || 0);
-
-      for (let i = 0; i < totalSimWeeks; i++) {
-        const mon = addDays(simStart, i * 7);
-        const monStr = toYMD(mon);
-        const meetingInfo = getWeekMeetingDate(mon);
-        const skipInfo = meetingInfo.overridden
-          ? { skipped: false, reason: "" }
-          : isMeetingDaySkipped(meetingInfo.date, monStr);
-
-        // 1) 저널 미팅 계산 (현재 남은 병화·해월 + 다음 1사이클 9명 이후 서영·종윤 합류)
-        const journalScheduled = isJournalScheduledForWeek(mon);
-        let journalAssignee = null;
-        let journalJoinedNew = false;
-
-        if (journalScheduled && !skipInfo.skipped) {
-          // 2026-12-14 주는 병화(인덱스 7), 2026-12-28 주는 해월(인덱스 8)부터 시작하도록 정렬
-          const seqBeforeJoin = 11; // 병화, 해월(2) + 승현~해월 1사이클(9) = 11회차까지 9명 순환
-          if (journalTurnCount < seqBeforeJoin) {
-            const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
-            journalAssignee = JOURNAL_BASE_9[idx];
-          } else {
-            const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
-            journalAssignee = JOURNAL_EXTENDED_11[afterIdx];
-            if (journalAssignee === "서영" || journalAssignee === "종윤") {
-              journalJoinedNew = true;
-            }
-          }
-          journalTurnCount += 1;
-        }
-
-        // 2) 커피 당번 계산 (매주 수요일 기준, 휴회/공휴일 시 다음 주로 이월)
-        let coffeeAssignee = null;
-        if (!skipInfo.skipped) {
-          coffeeAssignee = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
-          coffeeTurnCount += 1;
-        }
-
-        // 3) tip 오토클레이브 계산 (휴회/공휴일 무관, 2주 간격 + 완료 체크 시 자동 다음 사람)
-        const weekDiffFromAutoAnchor = Math.round((mon - autoAnchorMonday) / (7 * 86400000));
-        const isAutoclaveWeek = ((weekDiffFromAutoAnchor % 2) + 2) % 2 === 0;
-        const biweeklyStep = Math.floor(weekDiffFromAutoAnchor / 2);
-        const autoclaveAssignee = isAutoclaveWeek
-          ? AUTOCLAVE_9[(((autoBaseIdx + biweeklyStep + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length]
-          : null;
-
-        if (mon >= startMonday && rows.length < countWeeks) {
-          rows.push({
-            monday: mon,
-            mondayStr: monStr,
-            meetingDate: meetingInfo.date,
-            overridden: meetingInfo.overridden,
-            overrideReason: meetingInfo.reason,
-            skipped: skipInfo.skipped,
-            skipReason: skipInfo.reason,
-            journalScheduled,
-            journalAssignee,
-            journalJoinedNew,
-            coffeeAssignee,
-            isAutoclaveWeek,
-            autoclaveAssignee
-          });
-        }
-      }
-
-      return rows;
-    }
-
-    function renderAll() {
-      const now = new Date();
-      const currentMonday = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-      const activeMonday = addDays(currentMonday, state.weekOffset * 7);
-
-      renderMemberChips();
-      renderWeekHeader(currentMonday, activeMonday);
-
-      const rangeRows = computeScheduleForRange(activeMonday, Math.max(state.spanWeeks, 28));
-      const currentRow = rangeRows[0];
-
-      renderWeeklyCards(currentRow);
-      renderPersonalBanner(currentMonday, rangeRows);
-      renderScheduleTable(rangeRows.slice(0, state.spanWeeks), currentMonday);
-      renderRotationOverview(currentRow);
-      renderFooter();
-      updateSpanButtons();
-    }
-
-    function renderMemberChips() {
-      const container = document.getElementById("member-chips");
-      container.innerHTML = ALL_MEMBERS.map((name) => {
-        const active = state.selectedUser === name;
-        return `
-          <button type="button" data-user="${name}"
-            class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
-              active
-                ? "bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }">
-            ${name}
-          </button>
-        `;
-      }).join("");
-
-      container.querySelectorAll("button[data-user]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const u = btn.getAttribute("data-user");
-          state.selectedUser = state.selectedUser === u ? "" : u;
-          safeSet(STORAGE_USER_KEY, state.selectedUser);
-          renderAll();
-        });
-      });
-    }
-
-    function renderWeekHeader(currentMonday, activeMonday) {
-      const diffWeeks = Math.round((activeMonday - currentMonday) / (7 * 86400000));
-      let relLabel = "이번 주";
-      if (diffWeeks === -1) relLabel = "지난 주";
-      else if (diffWeeks < -1) relLabel = `${Math.abs(diffWeeks)}주 전`;
-      else if (diffWeeks === 1) relLabel = "다음 주";
-      else if (diffWeeks > 1) relLabel = `${diffWeeks}주 뒤`;
-
-      document.getElementById("week-title-box").innerHTML = `
-        <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
-          ${activeMonday.getFullYear()}년 ${activeMonday.getMonth() + 1}월 · ${formatWeekRange(activeMonday)}
-        </div>
-        <div class="text-xs font-semibold text-indigo-600">${relLabel}</div>
-      `;
-    }
-
-    function renderWeeklyCards(row) {
-      const user = state.selectedUser;
-      const isMyJournal = user && row.journalAssignee === user;
-      const isMyCoffee = user && row.coffeeAssignee === user;
-      const isMyAuto = user && row.autoclaveAssignee === user;
-
-      const journalBody = row.skipped
-        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
-        : !row.journalScheduled
-          ? `<div class="text-sm font-bold text-slate-500">이번 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
-          : `
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
-              ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
-              ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
-            </div>
-            <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
-              예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
-              (${getDdayLabel(row.meetingDate)})
-              ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
-            </div>
-          `;
-
-      const coffeeBody = row.skipped
-        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 주로 순번이 이월됩니다.</div>`
-        : `
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
-            ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
-          </div>
-          <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
-            미팅일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
-            (${getDdayLabel(row.meetingDate)})
-            ${row.overridden ? `<span class="ml-1 text-amber-700 font-semibold">[변경 반영]</span>` : ""}
-          </div>
-        `;
-
-      const autoBody = row.isAutoclaveWeek
-        ? `
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
-            ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
-          </div>
-          <div class="text-xs text-slate-600 mt-1.5">
-            격주 진행 · 휴회 주간에도 정상 순환
-          </div>
-          <div class="mt-3 flex items-center gap-2 flex-wrap">
-            <button id="btn-complete-autoclave" type="button"
-              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
-              ✅ 돌렸어요 (다음 순번으로)
+      </form>
+
+      <!-- [모드 2] 일괄 등록 패널 (스프레드시트형 다중 행 + 탭/CSV 붙여넣기) -->
+      <div id="bulkAddPanel" class="hidden p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#F1F5F9] dark:bg-[#0F172A] p-3 rounded-xl border border-[#CBD5E1] dark:border-[#475569]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="bulkAddRowBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#1E293B] text-[#0284C7] dark:text-[#7DD3FC] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)] hover:bg-[#E0F2FE] dark:hover:bg-[#263348] transition">
+              + 행 추가
             </button>
-            ${Number(state.config.autoclaveCompletedCount || 0) > 0 ? `
-              <button id="btn-undo-autoclave" type="button"
-                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
-                ↩ 완료 취소 (${state.config.autoclaveCompletedCount}회)
-              </button>
-            ` : ""}
+            <button id="bulkAddFiveRowsBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] hover:bg-[#E2E8F0] dark:hover:bg-[#263348] transition">
+              + 5행 추가
+            </button>
+            <button id="togglePasteBoxBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#1E293B] text-[#059669] dark:text-[#6EE7B7] border border-[#34D399] dark:border-[rgba(52,211,153,0.45)] hover:bg-[#D1FAE5] dark:hover:bg-[#263348] transition">
+              📋 엑셀/CSV 줄 붙여넣기
+            </button>
           </div>
-        `
-        : `
-          <div class="text-sm font-bold text-slate-500">이번 주 오토클레이브 휴식 주간</div>
-          <div class="text-xs text-slate-400 mt-1">격주 순환(2주마다 돌아옵니다)</div>
-        `;
+          <span class="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">등록 대상: <b id="bulkAddCount" class="text-[#0284C7] dark:text-[#7DD3FC]">0</b>개 품목</span>
+        </div>
 
-      document.getElementById("weekly-cards").innerHTML = `
-        <div class="rounded-2xl border ${isMyJournal ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} bg-white p-5 shadow-xs">
-          <div class="text-xs font-bold text-indigo-600 mb-2">📚 저널 미팅</div>
-          ${journalBody}
+        <!-- 엑셀/탭/CSV 텍스트 일괄 파싱 영역 -->
+        <div id="bulkPasteBox" class="hidden p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-[#0F172A] dark:text-white">
+              한 줄에 하나씩 붙여넣기 (순서: 품목명, 카테고리[시약/항체/소모품], 제조사, Cat.No., 보관온도, 상세위치, 수량, 단위, 최소재고, 세부정보[Lot/Exp/Target/Spec])
+            </p>
+          </div>
+          <textarea
+            id="bulkPasteTextarea"
+            rows="3"
+            placeholder="예: Trypsin-EDTA 0.25%	시약	Gibco	25200056	4°C	냉장고#1	5	Bottle	2	Lot:27011 / Exp:2027-06-30&#10;Anti-GAPDH	항체	CST	5174	-20°C	항체박스#1	100	µL	30	Target:GAPDH / Rabbit / 1:1000"
+            class="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-xl focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]"
+          ></textarea>
+          <div class="flex justify-end gap-2">
+            <button id="applyBulkPasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0284C7] dark:bg-[#00D2FF] text-white dark:text-[#0B1120] hover:opacity-90 transition">
+              표에 반영하기
+            </button>
+          </div>
         </div>
-        <div class="rounded-2xl border ${isMyCoffee ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} bg-white p-5 shadow-xs">
-          <div class="text-xs font-bold text-amber-600 mb-2">☕ 랩미팅 커피</div>
-          ${coffeeBody}
-        </div>
-        <div class="rounded-2xl border ${isMyAuto ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"} bg-white p-5 shadow-xs">
-          <div class="text-xs font-bold text-emerald-600 mb-2">🧪 tip 오토클레이브</div>
-          ${autoBody}
-        </div>
-      `;
 
-      const btnDone = document.getElementById("btn-complete-autoclave");
-      if (btnDone) {
-        btnDone.addEventListener("click", async () => {
-          state.config.autoclaveCompletedCount = Number(state.config.autoclaveCompletedCount || 0) + 1;
-          await persistConfig("오토클레이브 완료! 다음 순번으로 넘어갔습니다.");
-          renderAll();
-        });
+        <!-- 다중 행 테이블 -->
+        <div class="overflow-x-auto border border-[#CBD5E1] dark:border-[#475569] rounded-xl">
+          <table class="w-full text-left border-collapse min-w-[920px] text-xs">
+            <thead>
+              <tr class="bg-[#F8FAFC] dark:bg-[#0F172A] border-b border-[#CBD5E1] dark:border-[#475569] text-[#475569] dark:text-[#CBD5E1] font-extrabold">
+                <th class="py-2.5 px-2 w-8 text-center">#</th>
+                <th class="py-2.5 px-2 w-44">품목명 *</th>
+                <th class="py-2.5 px-2 w-24">구분</th>
+                <th class="py-2.5 px-2 w-28">제조사</th>
+                <th class="py-2.5 px-2 w-24">Cat. No.</th>
+                <th class="py-2.5 px-2 w-24">온도</th>
+                <th class="py-2.5 px-2 w-32">상세 위치</th>
+                <th class="py-2.5 px-2 w-20">수량</th>
+                <th class="py-2.5 px-2 w-20">단위</th>
+                <th class="py-2.5 px-2 w-20">최소</th>
+                <th class="py-2.5 px-2 w-44">세부 (Lot/Exp/Target/Spec)</th>
+                <th class="py-2.5 px-2 w-20 text-center">작업</th>
+              </tr>
+            </thead>
+            <tbody id="bulkAddRowsBody" class="divide-y divide-[#E2E8F0] dark:divide-[#475569]/60 bg-white dark:bg-[#1E293B]">
+              <!-- JS로 행 렌더링 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- [모드 3] 일괄 수정 패널 (다중 품목 선택 + 공통/상세 필드 일괄 변경) -->
+      <div id="bulkEditPanel" class="hidden p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- 1단계: 수정할 품목 선택 -->
+        <div class="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold text-[#0F172A] dark:text-white">1. 수정할 품목 선택</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E0F2FE] dark:bg-[rgba(14,165,233,0.16)] text-[#0284C7] dark:text-[#7DD3FC] border border-[#38BDF8] dark:border-[rgba(56,189,248,0.45)]">
+                선택됨: <b id="bulkEditSelectedCount">0</b>개
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="bulkEditCatFilter" class="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg">
+                <option value="all">전체 카테고리</option>
+                <option value="reagent">시약</option>
+                <option value="antibody">항체</option>
+                <option value="consumable">소모품</option>
+              </select>
+              <button id="bulkSelectAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-[#1E293B] text-[#0284C7] dark:text-[#7DD3FC] border border-[#CBD5E1] dark:border-[#475569] hover:bg-[#E0F2FE] dark:hover:bg-[#263348]">
+                전체 선택
+              </button>
+              <button id="bulkDeselectAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-[#1E293B] text-[#475569] dark:text-[#CBD5E1] border border-[#CBD5E1] dark:border-[#475569] hover:bg-[#E2E8F0] dark:hover:bg-[#263348]">
+                선택 해제
+              </button>
+            </div>
+          </div>
+
+          <input
+            id="bulkEditSearchInput"
+            type="text"
+            placeholder="품목명, 제조사, Cat. No., 보관 위치로 대상 필터링..."
+            class="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-white placeholder-[#94A3B8] border border-[#CBD5E1] dark:border-[#475569] rounded-lg focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]"
+          />
+
+          <div id="bulkEditChecklist" class="max-h-44 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#475569]/60 bg-white dark:bg-[#1E293B] rounded-xl border border-[#CBD5E1] dark:border-[#475569]">
+            <!-- JS로 체크리스트 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 2단계: 일괄 변경할 항목 선택 및 값 입력 -->
+        <div class="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#CBD5E1] dark:border-[#475569] space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[#0F172A] dark:text-white">2. 일괄 적용할 변경 내용 (체크한 항목만 일괄 반영)</span>
+            <span class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">체크하지 않은 필드는 기존 값 유지</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <!-- 카테고리 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkCategory" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>카테고리 변경</span>
+              </label>
+              <select id="beValCategory" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg font-semibold">
+                <option value="reagent">시약</option>
+                <option value="antibody">항체</option>
+                <option value="consumable">소모품</option>
+              </select>
+            </div>
+
+            <!-- 보관 온도 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkTemp" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>보관 온도 변경</span>
+              </label>
+              <select id="beValTemp" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg font-semibold">
+                <option value="-80°C">-80°C</option>
+                <option value="-20°C">-20°C</option>
+                <option value="4°C">4°C</option>
+                <option value="RT">RT (실온)</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+
+            <!-- 상세 위치 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkLocation" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>상세 위치 변경</span>
+              </label>
+              <input type="text" id="beValLocation" placeholder="예: 냉동고 #2 선반 B-1" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg" />
+            </div>
+
+            <!-- 제조사 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkManufacturer" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>제조사 변경</span>
+              </label>
+              <input type="text" id="beValManufacturer" placeholder="예: Thermo Fisher" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg" />
+            </div>
+
+            <!-- 단위 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkUnit" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>단위 변경</span>
+              </label>
+              <select id="beValUnit" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg font-semibold">
+                <option value="mL">mL</option>
+                <option value="µL">µL</option>
+                <option value="Box">Box</option>
+                <option value="Pack">Pack</option>
+                <option value="Bottle">Bottle</option>
+                <option value="Vial">Vial</option>
+                <option value="Kit">Kit</option>
+                <option value="ea">ea</option>
+              </select>
+            </div>
+
+            <!-- 최소 재고 일괄 변경 -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkMinStock" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>최소 재고 기준 변경</span>
+              </label>
+              <input type="number" step="any" min="0" id="beValMinStock" placeholder="예: 2" class="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg" />
+            </div>
+
+            <!-- 수량 일괄 조정 (증감 또는 직접 지정) -->
+            <div class="p-3 rounded-xl bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] space-y-1.5 sm:col-span-2 lg:col-span-3">
+              <label class="flex items-center gap-2 font-bold text-[#0F172A] dark:text-white cursor-pointer">
+                <input type="checkbox" id="beChkQuantity" class="w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF]" />
+                <span>수량 일괄 변경</span>
+              </label>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="beQtyMode" class="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg font-semibold">
+                  <option value="delta">기존 수량에서 더하기/빼기 (+ / -)</option>
+                  <option value="set">동일 수량으로 직접 설정 (=)</option>
+                </select>
+                <input type="number" step="any" id="beValQuantity" placeholder="예: -1 또는 10" class="w-40 px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] rounded-lg" />
+                <span class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">* 수량은 0 미만으로 내려가지 않습니다.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 푸터 (모드별 저장 버튼 전환) -->
+      <div class="px-5 sm:px-6 py-4 border-t border-[#CBD5E1] dark:border-[#475569] bg-[#F8FAFC] dark:bg-[#0F172A]/80 flex items-center justify-between gap-2 shrink-0">
+        <div id="modalFooterHint" class="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hidden sm:block">
+          변경 내역은 상단 랩원 이름으로 자동 기록됩니다.
+        </div>
+        <div class="flex items-center justify-end gap-2 ml-auto">
+          <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold text-[#475569] dark:text-[#CBD5E1] bg-white dark:bg-[#1E293B] border border-[#CBD5E1] dark:border-[#475569] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#263348] transition">취소</button>
+          <button id="saveItemBtn" type="submit" form="itemForm" class="px-5 py-2 rounded-xl text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#0284C7] to-[#2563EB] hover:from-[#0369A1] hover:to-[#1D4ED8] dark:from-[#00D2FF] dark:to-[#0099FF] dark:hover:from-[#38E8FF] dark:hover:to-[#1CA9FF] transition shadow-md shadow-[#2563EB]/30 dark:shadow-[0_0_16px_rgba(0,210,255,0.4)]">저장하기</button>
+          <button id="saveBulkAddBtn" type="button" class="hidden px-5 py-2 rounded-xl text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#059669] to-[#10B981] hover:from-[#047857] hover:to-[#059669] dark:from-[#34D399] dark:to-[#10B981] transition shadow-md">일괄 등록하기</button>
+          <button id="saveBulkEditBtn" type="button" class="hidden px-5 py-2 rounded-xl text-sm font-bold text-white dark:text-[#0B1120] bg-gradient-to-r from-[#0284C7] to-[#2563EB] hover:from-[#0369A1] hover:to-[#1D4ED8] dark:from-[#00D2FF] dark:to-[#0099FF] transition shadow-md">일괄 수정 적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+    // ==========================================
+    // 7. 모달, 일괄 등록/수정 및 CSV 내보내기
+    // ==========================================
+    let currentModalMode = 'single'; // 'single' | 'bulk-add' | 'bulk-edit'
+    let bulkDraftRows = [];
+    let bulkSelectedIds = new Set();
+
+    function createEmptyBulkRow(overrides = {}) {
+      return {
+        tempId: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        category: 'reagent',
+        name: '',
+        manufacturer: '',
+        catNo: '',
+        storageTemp: '4°C',
+        location: '',
+        quantity: 1,
+        unit: 'mL',
+        minStock: 1,
+        detailText: '',
+        memo: '',
+        ...overrides,
+      };
+    }
+
+    function applyDetailTextToItemFields(itemObj, detailText) {
+      const raw = (detailText || '').trim();
+      if (!raw) return itemObj;
+
+      if (itemObj.category === 'reagent') {
+        const lotMatch = raw.match(/lot[:\s-]*([^\s/,]+)/i);
+        const expMatch = raw.match(/exp[:\s-]*(\d{4}-\d{2}-\d{2})/i) || raw.match(/(\d{4}-\d{2}-\d{2})/);
+        itemObj.lotNo = lotMatch ? lotMatch[1] : raw;
+        itemObj.expDate = expMatch ? expMatch[1] : '';
+      } else if (itemObj.category === 'antibody') {
+        const parts = raw.split('/').map((s) => s.trim()).filter(Boolean);
+        const targetPart = raw.match(/target[:\s-]*([^/,]+)/i);
+        itemObj.target = targetPart ? targetPart[1].trim() : (parts[0] || raw);
+        if (parts[1]) itemObj.host = parts[1];
+        if (parts[2]) itemObj.dilution = parts[2];
+      } else {
+        const specPart = raw.match(/spec[:\s-]*([^/,]+)/i);
+        itemObj.spec = specPart ? specPart[1].trim() : raw;
       }
+      return itemObj;
+    }
 
-      const btnUndo = document.getElementById("btn-undo-autoclave");
-      if (btnUndo) {
-        btnUndo.addEventListener("click", async () => {
-          state.config.autoclaveCompletedCount = Math.max(0, Number(state.config.autoclaveCompletedCount || 0) - 1);
-          await persistConfig("직전 오토클레이브 완료 체크를 취소했습니다.");
-          renderAll();
-        });
+    function getItemDetailSummaryForBulk(item) {
+      if (item.category === 'reagent') {
+        return [item.lotNo ? `Lot:${item.lotNo}` : '', item.expDate ? `Exp:${item.expDate}` : ''].filter(Boolean).join(' / ');
+      }
+      if (item.category === 'antibody') {
+        return [item.target ? `Target:${item.target}` : '', item.host || '', item.dilution || ''].filter(Boolean).join(' / ');
+      }
+      return [item.spec ? `Spec:${item.spec}` : '', item.packUnit || ''].filter(Boolean).join(' / ');
+    }
+
+    function setModalMode(mode, itemForEdit = null) {
+      currentModalMode = mode;
+      const isEditingSingle = mode === 'single' && Boolean(itemForEdit);
+
+      document.querySelectorAll('.modal-mode-btn').forEach((btn) => {
+        const active = btn.dataset.modalMode === mode;
+        btn.className = active
+          ? 'modal-mode-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white shadow-sm dark:from-[#00D2FF] dark:to-[#0099FF] dark:text-[#0B1120]'
+          : 'modal-mode-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-[#1E293B] text-[#475569] dark:text-[#CBD5E1] border border-[#CBD5E1] dark:border-[#475569] hover:text-[#0F172A] dark:hover:text-white';
+      });
+
+      document.getElementById('itemForm').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('bulkAddPanel').classList.toggle('hidden', mode !== 'bulk-add');
+      document.getElementById('bulkEditPanel').classList.toggle('hidden', mode !== 'bulk-edit');
+
+      document.getElementById('saveItemBtn').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('saveBulkAddBtn').classList.toggle('hidden', mode !== 'bulk-add');
+      document.getElementById('saveBulkEditBtn').classList.toggle('hidden', mode !== 'bulk-edit');
+
+      if (mode === 'single') {
+        document.getElementById('modalTitle').textContent = isEditingSingle ? '물품 정보 수정' : '새 물품 등록';
+      } else if (mode === 'bulk-add') {
+        document.getElementById('modalTitle').textContent = '물품 일괄 등록';
+        if (bulkDraftRows.length === 0) {
+          bulkDraftRows = [createEmptyBulkRow(), createEmptyBulkRow(), createEmptyBulkRow()];
+        }
+        renderBulkAddRows();
+      } else if (mode === 'bulk-edit') {
+        document.getElementById('modalTitle').textContent = '물품 일괄 수정';
+        renderBulkEditChecklist();
       }
     }
 
-    function renderPersonalBanner(currentMonday, rows) {
-      const banner = document.getElementById("personal-banner");
-      const user = state.selectedUser;
+    function renderBulkAddRows() {
+      const tbody = document.getElementById('bulkAddRowsBody');
+      document.getElementById('bulkAddCount').textContent = bulkDraftRows.length;
 
-      if (!user) {
-        banner.innerHTML = `<div class="text-xs sm:text-sm text-slate-600">위에서 <strong>내 이름</strong>을 선택하면 이번 주 당번과 다가오는 다음 일정을 한눈에 보여드립니다.</div>`;
+      tbody.innerHTML = bulkDraftRows
+        .map((row, idx) => `
+          <tr data-row-id="${escapeHtml(row.tempId)}" class="hover:bg-[#F8FAFC] dark:hover:bg-[#263348]/50">
+            <td class="py-2 px-2 text-center font-bold text-[#64748B] dark:text-[#94A3B8]">${idx + 1}</td>
+            <td class="py-2 px-1.5">
+              <input type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="품목명 입력" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] focus:outline-none focus:border-[#0284C7] dark:focus:border-[#00D4FF]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <select data-field="category" class="bulk-row-input w-full px-1.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] font-semibold">
+                <option value="reagent" ${row.category === 'reagent' ? 'selected' : ''}>시약</option>
+                <option value="antibody" ${row.category === 'antibody' ? 'selected' : ''}>항체</option>
+                <option value="consumable" ${row.category === 'consumable' ? 'selected' : ''}>소모품</option>
+              </select>
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="text" data-field="manufacturer" value="${escapeHtml(row.manufacturer)}" placeholder="제조사" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="text" data-field="catNo" value="${escapeHtml(row.catNo)}" placeholder="Cat. No." class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <select data-field="storageTemp" class="bulk-row-input w-full px-1.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] font-semibold">
+                <option value="-80°C" ${row.storageTemp === '-80°C' ? 'selected' : ''}>-80°C</option>
+                <option value="-20°C" ${row.storageTemp === '-20°C' ? 'selected' : ''}>-20°C</option>
+                <option value="4°C" ${row.storageTemp === '4°C' ? 'selected' : ''}>4°C</option>
+                <option value="RT" ${row.storageTemp === 'RT' ? 'selected' : ''}>RT</option>
+                <option value="기타" ${row.storageTemp === '기타' ? 'selected' : ''}>기타</option>
+              </select>
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="text" data-field="location" value="${escapeHtml(row.location)}" placeholder="상세 위치" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="number" step="any" min="0" data-field="quantity" value="${row.quantity}" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <select data-field="unit" class="bulk-row-input w-full px-1.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569] font-semibold">
+                <option value="mL" ${row.unit === 'mL' ? 'selected' : ''}>mL</option>
+                <option value="µL" ${row.unit === 'µL' ? 'selected' : ''}>µL</option>
+                <option value="Box" ${row.unit === 'Box' ? 'selected' : ''}>Box</option>
+                <option value="Pack" ${row.unit === 'Pack' ? 'selected' : ''}>Pack</option>
+                <option value="Bottle" ${row.unit === 'Bottle' ? 'selected' : ''}>Bottle</option>
+                <option value="Vial" ${row.unit === 'Vial' ? 'selected' : ''}>Vial</option>
+                <option value="Kit" ${row.unit === 'Kit' ? 'selected' : ''}>Kit</option>
+                <option value="ea" ${row.unit === 'ea' ? 'selected' : ''}>ea</option>
+              </select>
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="number" step="any" min="0" data-field="minStock" value="${row.minStock}" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5">
+              <input type="text" data-field="detailText" value="${escapeHtml(row.detailText)}" placeholder="Lot/Exp 또는 Target/Spec" class="bulk-row-input w-full px-2 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F172A] text-[#0F172A] dark:text-white border border-[#CBD5E1] dark:border-[#475569]" />
+            </td>
+            <td class="py-2 px-1.5 text-center whitespace-nowrap">
+              <button type="button" data-bulk-action="dup" data-row-id="${escapeHtml(row.tempId)}" class="px-1.5 py-1 rounded text-[11px] font-bold text-[#0284C7] dark:text-[#7DD3FC] hover:bg-[#E0F2FE] dark:hover:bg-[#00D4FF]/20" title="행 복제">복제</button>
+              <button type="button" data-bulk-action="del" data-row-id="${escapeHtml(row.tempId)}" class="px-1.5 py-1 rounded text-[11px] font-bold text-[#E11D48] dark:text-[#FB7185] hover:bg-[#FFE4E6] dark:hover:bg-[#FF3B5C]/20" title="행 삭제">삭제</button>
+            </td>
+          </tr>
+        `)
+        .join('');
+    }
+
+    function parsePastedLinesToRows() {
+      const text = document.getElementById('bulkPasteTextarea').value.trim();
+      if (!text) {
+        showToast('붙여넣을 행 데이터를 먼저 입력해 주세요.', 'warning');
         return;
       }
 
-      const thisWeekRow = rows.find((r) => toYMD(r.monday) === toYMD(currentMonday));
-      const nowDuties = [];
-      if (thisWeekRow?.journalAssignee === user) nowDuties.push("📚 저널 미팅");
-      if (thisWeekRow?.coffeeAssignee === user) nowDuties.push("☕ 랩미팅 커피");
-      if (thisWeekRow?.autoclaveAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
-
-      const nextJournal = rows.find((r) => r.journalAssignee === user);
-      const nextCoffee = rows.find((r) => r.coffeeAssignee === user);
-      const nextAuto = rows.find((r) => r.autoclaveAssignee === user);
-
-      const fmtNext = (item, useMeetingDate) => {
-        if (!item) return "예정 없음";
-        const dt = useMeetingDate ? item.meetingDate : item.monday;
-        return `${formatShortDate(dt)} (${getDdayLabel(dt)})`;
+      const catMap = {
+        시약: 'reagent',
+        reagent: 'reagent',
+        항체: 'antibody',
+        antibody: 'antibody',
+        소모품: 'consumable',
+        consumable: 'consumable',
       };
 
-      banner.innerHTML = `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <div class="text-sm font-extrabold text-slate-900">
-              ${user}님 현황 ·
-              ${nowDuties.length > 0
-                ? `<span class="text-indigo-600">이번 주 당번: ${nowDuties.join(", ")}</span>`
-                : `<span class="text-slate-500">이번 주 예정 당번 없음</span>`}
-            </div>
-            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-              <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
-              <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
-              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
-            </div>
-          </div>
-        </div>
-      `;
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const parsed = lines.map((line) => {
+        const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+        const c = cols.map((v) => v.trim());
+        const mappedCat = catMap[(c[1] || '').toLowerCase()] || catMap[c[1]] || 'reagent';
+        return createEmptyBulkRow({
+          name: c[0] || '',
+          category: mappedCat,
+          manufacturer: c[2] || '',
+          catNo: c[3] || '',
+          storageTemp: c[4] || '4°C',
+          location: c[5] || '',
+          quantity: c[6] !== undefined && c[6] !== '' && !isNaN(Number(c[6])) ? Number(c[6]) : 1,
+          unit: c[7] || 'mL',
+          minStock: c[8] !== undefined && c[8] !== '' && !isNaN(Number(c[8])) ? Number(c[8]) : 1,
+          detailText: c[9] || '',
+        });
+      });
+
+      const hasOnlyBlankRows = bulkDraftRows.every((r) => !r.name.trim());
+      bulkDraftRows = hasOnlyBlankRows ? parsed : [...bulkDraftRows, ...parsed];
+      renderBulkAddRows();
+      document.getElementById('bulkPasteTextarea').value = '';
+      showToast(`${parsed.length}개 행을 표에 반영했습니다.`, 'success');
     }
 
-    function renderScheduleTable(rows, currentMonday) {
-      const tbody = document.getElementById("schedule-tbody");
-      const user = state.selectedUser;
-
-      tbody.innerHTML = rows.map((r) => {
-        const isCurrent = toYMD(r.monday) === toYMD(currentMonday);
-        const jMatch = user && r.journalAssignee === user;
-        const cMatch = user && r.coffeeAssignee === user;
-        const aMatch = user && r.autoclaveAssignee === user;
-
-        const meetingCell = r.skipped
-          ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600">${r.skipReason}</span>`
-          : `<span class="tabular-nums font-medium ${r.overridden ? "text-indigo-700 font-bold" : "text-slate-700"}">${formatShortDate(r.meetingDate)}</span>${r.overridden ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold">변경</span>` : ""}`;
-
-        const journalCell = r.skipped
-          ? `<span class="text-xs text-slate-400">이월</span>`
-          : !r.journalScheduled
-            ? `<span class="text-xs text-slate-400">-</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}</span>`;
-
-        const coffeeCell = r.skipped
-          ? `<span class="text-xs text-slate-400">이월</span>`
-          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}</span>`;
-
-        const autoCell = r.isAutoclaveWeek
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}</span>`
-          : `<span class="text-xs text-slate-400">휴식</span>`;
-
-        return `
-          <tr class="${isCurrent ? "bg-slate-50/90 font-semibold" : "hover:bg-slate-50/50"}">
-            <td class="py-2.5 px-3 tabular-nums whitespace-nowrap">
-              <div class="text-xs sm:text-sm font-bold text-slate-800">${formatWeekRange(r.monday)}</div>
-              ${isCurrent ? `<span class="text-[10px] font-bold text-indigo-600">이번 주</span>` : ""}
-            </td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${meetingCell}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${journalCell}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${coffeeCell}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${autoCell}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function renderRotationOverview(currentRow) {
-      const box = document.getElementById("rotation-overview");
-      const makeChips = (list, activeName, activeCls) => list.map((name) => {
-        const isNow = activeName === name;
-        return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isNow ? activeCls : "bg-slate-100 text-slate-700"}">${name}</span>`;
-      }).join("");
-
-      box.innerHTML = `
-        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
-          <div class="text-xs font-bold text-indigo-700">📚 저널 미팅 (1사이클 후 서영·종윤 합류)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalAssignee, "bg-indigo-600 text-white")}</div>
-        </div>
-        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
-          <div class="text-xs font-bold text-amber-700">☕ 랩미팅 커피 (9명 순환)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
-        </div>
-        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
-          <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (격주 · 완료 시 자동 다음 순번)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, currentRow?.autoclaveAssignee, "bg-emerald-600 text-white")}</div>
-        </div>
-      `;
-    }
-
-    function renderFooter() {
-      document.getElementById("footer-status").textContent =
-        `Room: ${state.db.room} · 오토클레이브 완료 누적: ${Number(state.config.autoclaveCompletedCount || 0)}회`;
-    }
-
-    function updateSpanButtons() {
-      const b10 = document.getElementById("btn-span-10");
-      const b28 = document.getElementById("btn-span-28");
-      if (state.spanWeeks === 10) {
-        b10.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
-        b28.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
-      } else {
-        b28.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
-        b10.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
-      }
-    }
-
-    function setSyncBadge(text, mode = "ok") {
-      const el = document.getElementById("sync-badge");
-      const dotColor = mode === "ok" ? "bg-emerald-500" : mode === "warn" ? "bg-amber-500" : "bg-rose-500";
-      const cls = mode === "ok"
-        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-        : mode === "warn"
-          ? "bg-amber-50 text-amber-700 border-amber-200"
-          : "bg-rose-50 text-rose-700 border-rose-200";
-      el.className = `inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${cls}`;
-      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span>${text}`;
-    }
-
-    async function fetchFromSupabase() {
-      const url = normalizeSupabaseUrl(state.db.url);
-      const key = (state.db.key || "").trim();
-      const room = (state.db.room || "default_lab_room").trim();
-      if (!url || !key) {
-        setSyncBadge("로컬 모드 (DB 미설정)", "warn");
+    async function saveBulkAddedItems() {
+      const validRows = bulkDraftRows.filter((r) => r.name && r.name.trim().length > 0);
+      if (validRows.length === 0) {
+        showToast('최소 1개 이상의 품목명을 입력해 주세요.', 'warning');
         return;
       }
 
-      try {
-        const endpoint = `${url}/rest/v1/lab_duty_config?id=eq.${encodeURIComponent(room)}&select=config,updated_at`;
-        const res = await fetch(endpoint, {
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`
-          }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0 && data[0].config && Object.keys(data[0].config).length > 0) {
-          state.config = { ...DEFAULT_CONFIG, ...data[0].config };
-          safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+      const btn = document.getElementById('saveBulkAddBtn');
+      btn.disabled = true;
+      btn.textContent = '등록 중...';
+
+      const member = getCurrentMemberName();
+      const preparedItems = validRows.map((r) => {
+        const base = {
+          category: r.category,
+          name: r.name.trim(),
+          manufacturer: r.manufacturer.trim(),
+          catNo: r.catNo.trim(),
+          storageTemp: r.storageTemp || 'RT',
+          location: r.location.trim(),
+          quantity: Math.max(0, Number(r.quantity ?? 0)),
+          unit: r.unit || 'ea',
+          minStock: Math.max(0, Number(r.minStock ?? 0)),
+          lotNo: '',
+          expDate: '',
+          openedDate: '',
+          msdsUrl: '',
+          target: '',
+          host: 'Rabbit',
+          application: '',
+          dilution: '',
+          aliquot: false,
+          spec: '',
+          packUnit: '',
+          reorderUrl: '',
+          memo: r.memo || '',
+          updatedBy: member,
+        };
+        return applyDetailTextToItemFields(base, r.detailText);
+      });
+
+      let success = false;
+      if (isSupabaseMode) {
+        const payloads = preparedItems.map((item) => itemToDbPayload(item));
+        const { error } = await supabaseClient.from('lab_items').insert(payloads);
+        if (error) {
+          showToast(`일괄 등록 실패: ${error.message}`, 'error');
+        } else {
+          const summaryNames = preparedItems.map((i) => i.name).slice(0, 3).join(', ');
+          const extra = preparedItems.length > 3 ? ` 외 ${preparedItems.length - 3}건` : '';
+          await addActivityLog(`${summaryNames}${extra}`, `일괄 등록 (${preparedItems.length}개)`);
+          await fetchSupabaseItems();
+          await fetchSupabaseLogs();
           renderAll();
+          success = true;
         }
-        setSyncBadge("실시간 동기화 연결됨", "ok");
-      } catch (err) {
-        setSyncBadge("DB 연결 확인 필요 (로컬 동작 중)", "warn");
+      } else {
+        const now = Date.now();
+        const created = preparedItems.map((item, idx) => ({
+          ...item,
+          id: `demo-${now}-${idx}`,
+          updatedAt: now,
+        }));
+        inventoryItems = [...created, ...inventoryItems];
+        saveLocalDemoState();
+        const summaryNames = preparedItems.map((i) => i.name).slice(0, 3).join(', ');
+        const extra = preparedItems.length > 3 ? ` 외 ${preparedItems.length - 3}건` : '';
+        await addActivityLog(`${summaryNames}${extra}`, `일괄 등록 (${preparedItems.length}개)`);
+        renderAll();
+        success = true;
+      }
+
+      btn.disabled = false;
+      btn.textContent = '일괄 등록하기';
+
+      if (success) {
+        bulkDraftRows = [createEmptyBulkRow(), createEmptyBulkRow(), createEmptyBulkRow()];
+        closeItemModal();
+        showToast(`${preparedItems.length}개 물품이 일괄 등록되었습니다!`, 'success');
       }
     }
 
-    async function pushToSupabase() {
-      const url = normalizeSupabaseUrl(state.db.url);
-      const key = (state.db.key || "").trim();
-      const room = (state.db.room || "default_lab_room").trim();
-      if (!url || !key) return;
-
-      try {
-        const endpoint = `${url}/rest/v1/lab_duty_config?on_conflict=id`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=representation"
-          },
-          body: JSON.stringify([{
-            id: room,
-            config: state.config,
-            updated_at: new Date().toISOString()
-          }])
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setSyncBadge("실시간 동기화 연결됨", "ok");
-      } catch {
-        setSyncBadge("DB 저장 재시도 필요 (로컬 저장됨)", "warn");
-      }
-    }
-
-    async function persistConfig(toastMsg = "설정이 저장되었습니다.") {
-      safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
-      await pushToSupabase();
-      showToast(toastMsg);
-    }
-
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove("hidden");
-      el.classList.add("flex");
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add("hidden");
-      el.classList.remove("flex");
-    }
-
-    function bindEvents() {
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
-      });
-
-      document.getElementById("btn-prev-week").addEventListener("click", () => {
-        state.weekOffset -= 1;
-        renderAll();
-      });
-      document.getElementById("btn-this-week").addEventListener("click", () => {
-        state.weekOffset = 0;
-        renderAll();
-      });
-      document.getElementById("btn-next-week").addEventListener("click", () => {
-        state.weekOffset += 1;
-        renderAll();
-      });
-
-      document.getElementById("btn-span-10").addEventListener("click", () => {
-        state.spanWeeks = 10;
-        renderAll();
-      });
-      document.getElementById("btn-span-28").addEventListener("click", () => {
-        state.spanWeeks = 28;
-        renderAll();
-      });
-
-      document.getElementById("btn-clear-user").addEventListener("click", () => {
-        state.selectedUser = "";
-        safeSet(STORAGE_USER_KEY, "");
-        renderAll();
-      });
-
-      document.getElementById("btn-copy-link").addEventListener("click", async () => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("cfg", encodeURIComponent(JSON.stringify(state.config)));
-        try {
-          await navigator.clipboard.writeText(url.toString());
-          showToast("설정 포함 링크가 복사되었습니다!");
-        } catch {
-          showToast("링크 복사에 실패했습니다. 주소창을 직접 복사해 주세요.");
+    function getBulkEditFilteredItems() {
+      const cat = document.getElementById('bulkEditCatFilter').value;
+      const q = document.getElementById('bulkEditSearchInput').value.trim().toLowerCase();
+      return inventoryItems.filter((item) => {
+        if (cat !== 'all' && item.category !== cat) return false;
+        if (q) {
+          const hay = [item.name, item.manufacturer, item.catNo, item.location].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
         }
-      });
-
-      // 미팅 날짜 변경 모달
-      document.getElementById("btn-open-date-override").addEventListener("click", () => {
-        const now = new Date();
-        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
-        const existing = (state.config.meetingOverrides || {})[monStr];
-        const defaultDate = existing?.date || toYMD(addDays(activeMon, 2));
-
-        document.getElementById("override-week-label").textContent =
-          `대상 주간: ${activeMon.getFullYear()}년 ${activeMon.getMonth() + 1}월 (${formatWeekRange(activeMon)})`;
-        document.getElementById("override-date-input").value = defaultDate;
-        document.getElementById("override-reason-input").value = existing?.reason || "";
-        openModal("modal-override");
-      });
-
-      document.getElementById("btn-save-override").addEventListener("click", async () => {
-        const now = new Date();
-        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
-        const newDate = document.getElementById("override-date-input").value;
-        const reason = document.getElementById("override-reason-input").value.trim();
-
-        if (!newDate) {
-          showToast("변경할 날짜를 선택해 주세요.");
-          return;
-        }
-        state.config.meetingOverrides = {
-          ...(state.config.meetingOverrides || {}),
-          [monStr]: { date: newDate, reason }
-        };
-        closeModal("modal-override");
-        await persistConfig("미팅 날짜 변경이 저장 및 동기화되었습니다.");
-        renderAll();
-      });
-
-      document.getElementById("btn-reset-override").addEventListener("click", async () => {
-        const now = new Date();
-        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-        const activeMon = addDays(curMon, state.weekOffset * 7);
-        const monStr = toYMD(activeMon);
-        const nextOv = { ...(state.config.meetingOverrides || {}) };
-        delete nextOv[monStr];
-        state.config.meetingOverrides = nextOv;
-        closeModal("modal-override");
-        await persistConfig("원래 수요일 일정으로 복구했습니다.");
-        renderAll();
-      });
-
-      // 기준 설정 모달
-      document.getElementById("btn-open-settings").addEventListener("click", () => {
-        const fillSelect = (selId, currentVal) => {
-          const sel = document.getElementById(selId);
-          sel.innerHTML = ALL_MEMBERS.map((m) => `<option value="${m}" ${m === currentVal ? "selected" : ""}>${m}</option>`).join("");
-        };
-        fillSelect("cfg-journal-assignee", state.config.journalAnchorAssignee);
-        fillSelect("cfg-coffee-assignee", state.config.coffeeAnchorAssignee);
-        fillSelect("cfg-auto-assignee", state.config.autoclaveAnchorAssignee);
-
-        document.getElementById("cfg-journal-date").value = state.config.journalAnchorDate;
-        document.getElementById("cfg-coffee-date").value = state.config.coffeeAnchorDate;
-        document.getElementById("cfg-auto-date").value = state.config.autoclaveAnchorDate;
-        document.getElementById("cfg-auto-completed").value = Number(state.config.autoclaveCompletedCount || 0);
-        document.getElementById("cfg-holiday-skip").checked = Boolean(state.config.skipHolidays);
-
-        renderSkipWeekList();
-        openModal("modal-settings");
-      });
-
-      document.getElementById("btn-add-skip-week").addEventListener("click", () => {
-        const val = document.getElementById("cfg-skip-week-input").value;
-        if (!val) return;
-        const monStr = toYMD(getMondayOf(parseYMD(val)));
-        const list = new Set(state.config.manualSkipMondays || []);
-        list.add(monStr);
-        state.config.manualSkipMondays = Array.from(list).sort();
-        renderSkipWeekList();
-      });
-
-      document.getElementById("btn-save-settings").addEventListener("click", async () => {
-        state.config.journalAnchorDate = document.getElementById("cfg-journal-date").value || DEFAULT_CONFIG.journalAnchorDate;
-        state.config.journalAnchorAssignee = document.getElementById("cfg-journal-assignee").value;
-        state.config.coffeeAnchorDate = document.getElementById("cfg-coffee-date").value || DEFAULT_CONFIG.coffeeAnchorDate;
-        state.config.coffeeAnchorAssignee = document.getElementById("cfg-coffee-assignee").value;
-        state.config.autoclaveAnchorDate = document.getElementById("cfg-auto-date").value || DEFAULT_CONFIG.autoclaveAnchorDate;
-        state.config.autoclaveAnchorAssignee = document.getElementById("cfg-auto-assignee").value;
-        state.config.autoclaveCompletedCount = Math.max(0, Number(document.getElementById("cfg-auto-completed").value || 0));
-        state.config.skipHolidays = document.getElementById("cfg-holiday-skip").checked;
-
-        closeModal("modal-settings");
-        await persistConfig("당번 기준 설정이 저장되었습니다.");
-        renderAll();
-      });
-
-      document.getElementById("btn-reset-defaults").addEventListener("click", async () => {
-        state.config = { ...DEFAULT_CONFIG };
-        closeModal("modal-settings");
-        await persistConfig("기본값으로 되돌렸습니다.");
-        renderAll();
-      });
-
-      // DB 설정 모달
-      document.getElementById("btn-open-db").addEventListener("click", () => {
-        document.getElementById("db-url-input").value = state.db.url;
-        document.getElementById("db-key-input").value = state.db.key;
-        document.getElementById("db-room-input").value = state.db.room;
-        openModal("modal-db");
-      });
-
-      document.getElementById("btn-connect-db").addEventListener("click", async () => {
-        state.db = {
-          url: normalizeSupabaseUrl(document.getElementById("db-url-input").value),
-          key: document.getElementById("db-key-input").value.trim(),
-          room: (document.getElementById("db-room-input").value || "default_lab_room").trim()
-        };
-        safeSet(STORAGE_DB_KEY, JSON.stringify(state.db));
-        closeModal("modal-db");
-        await fetchFromSupabase();
-        await pushToSupabase();
-        renderAll();
-        showToast("DB 설정을 적용했습니다.");
+        return true;
       });
     }
 
-    function renderSkipWeekList() {
-      const box = document.getElementById("skip-week-list");
-      const list = state.config.manualSkipMondays || [];
-      if (list.length === 0) {
-        box.innerHTML = `<span class="text-xs text-slate-400">추가된 휴회 주간 없음</span>`;
+    function renderBulkEditChecklist() {
+      const listEl = document.getElementById('bulkEditChecklist');
+      document.getElementById('bulkEditSelectedCount').textContent = bulkSelectedIds.size;
+      const items = getBulkEditFilteredItems();
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="p-4 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">조건에 맞는 품목이 없습니다.</div>';
         return;
       }
-      box.innerHTML = list.map((mStr) => `
-        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-semibold">
-          ${mStr} 주간
-          <button type="button" data-del-skip="${mStr}" class="text-rose-500 hover:text-rose-800 font-bold cursor-pointer">&times;</button>
-        </span>
-      `).join("");
 
-      box.querySelectorAll("[data-del-skip]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.getAttribute("data-del-skip");
-          state.config.manualSkipMondays = (state.config.manualSkipMondays || []).filter((x) => x !== target);
-          renderSkipWeekList();
-        });
-      });
+      listEl.innerHTML = items
+        .map((item) => {
+          const checked = bulkSelectedIds.has(item.id) ? 'checked' : '';
+          return `
+            <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-[#F8FAFC] dark:hover:bg-[#263348]/70 cursor-pointer text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-bulk-item-id="${escapeHtml(item.id)}" ${checked} class="bulk-item-chk w-4 h-4 rounded accent-[#0284C7] dark:accent-[#00D4FF] shrink-0" />
+                <div class="truncate">
+                  <span class="font-bold text-[#0F172A] dark:text-white">${escapeHtml(item.name)}</span>
+                  <span class="text-[#64748B] dark:text-[#94A3B8] ml-1.5">${escapeHtml(item.storageTemp || '-')} · ${escapeHtml(item.location || '위치 미지정')}</span>
+                </div>
+              </div>
+              <span class="font-extrabold text-[#0284C7] dark:text-[#7DD3FC] shrink-0">${item.quantity} ${escapeHtml(item.unit)}</span>
+            </label>
+          `;
+        })
+        .join('');
     }
 
-    (async function init() {
-      bindEvents();
-      renderAll();
-      await fetchFromSupabase();
-      state.pollTimer = setInterval(fetchFromSupabase, 15000);
-    })();
-  </script>
-</body>
-</html>
+    async function applyBulkEditToSelected() {
+      if (bulkSelectedIds.size === 0) {
+        showToast('일괄 수정할 품목을 1개 이상 선택해 주세요.', 'warning');
+        return;
+      }
+
+      const chkCategory = document.getElementById('beChkCategory').checked;
+      const chkTemp = document.getElementById('beChkTemp').checked;
+      const chkLocation = document.getElementById('beChkLocation').checked;
+      const chkManufacturer = document.getElementById('beChkManufacturer').checked;
+      const chkUnit = document.getElementById('beChkUnit').checked;
+      const chkMinStock = document.getElementById('beChkMinStock').checked;
+      const chkQuantity = document.getElementById('beChkQuantity').checked;
+
+      if (!chkCategory && !chkTemp && !chkLocation && !chkManufacturer && !chkUnit && !chkMinStock && !chkQuantity) {
+        showToast('변경할 항목을 최소 1개 이상 체크해 주세요.', 'warning');
+        return;
+      }
+
+      const valCategory = document.getElementById('beValCategory').value;
+      const valTemp = document.getElementById('beValTemp').value;
+      const valLocation = document.getElementById('beValLocation').value.trim();
+      const valManufacturer = document.getElementById('beValManufacturer').value.trim();
+      const valUnit = document.getElementById('beValUnit').value;
+      const valMinStock = Number(document.getElementById('beValMinStock').value || 0);
+      const qtyMode = document.getElementById('beQtyMode').value;
+      const valQuantity = Number(document.getElementById('beValQuantity').value || 0);
+
+      const btn = document.getElementById('saveBulkEditBtn');
+      btn.disabled = true;
+      btn.textContent = '적용 중...';
+
+      const member = getCurrentMemberName();
+      const targets = inventoryItems.filter((i) => bulkSelectedIds.has(i.id));
+      const changedSummary = [];
+      if (chkCategory) changedSummary.push('카테고리');
+      if (chkTemp) changedSummary.push('보관온도');
+      if (chkLocation) changedSummary.push('상세위치');
+      if (chkManufacturer) changedSummary.push('제조사');
+      if (chkUnit) changedSummary.push('단위');
+      if (chkMinStock) changedSummary.push('최소재고');
+      if (chkQuantity) changedSummary.push('수량');
+
+      const updatedList = targets.map((item) => {
+        let nextQty = Number(item.quantity ?? 0);
+        if (chkQuantity) {
+          nextQty = qtyMode === 'delta' ? nextQty + valQuantity : valQuantity;
+          nextQty = Math.max(0, Number(nextQty.toFixed(2)));
+        }
+        return {
+          ...item,
+          category: chkCategory ? valCategory : item.category,
+          storageTemp: chkTemp ? valTemp : item.storageTemp,
+          location: chkLocation ? valLocation : item.location,
+          manufacturer: chkManufacturer ? valManufacturer : item.manufacturer,
+          unit: chkUnit ? valUnit : item.unit,
+          minStock: chkMinStock ? Math.max(0, valMinStock) : item.minStock,
+          quantity: nextQty,
+          updatedBy: member,
+          updatedAt: Date.now(),
+        };
+      });
+
+      let success = false;
+      if (isSupabaseMode) {
+        try {
+          for (const upd of updatedList) {
+            const payload = itemToDbPayload(upd);
+            const { error } = await supabaseClient.from('lab_items').update(payload).eq('id', upd.id);
+            if (error) throw error;
+          }
+          const namesPreview = updatedList.map((u) => u.name).slice(0, 2).join(', ');
+          const extra = updatedList.length > 2 ? ` 외 ${updatedList.length - 2}건` : '';
+          await addActivityLog(`${namesPreview}${extra}`, `일괄 수정 (${updatedList.length}개 · ${changedSummary.join(', ')})`);
+          await fetchSupabaseItems();
+          await fetchSupabaseLogs();
+          renderAll();
+          success = true;
+        } catch (err) {
+          showToast(`일괄 수정 실패: ${err.message}`, 'error');
+        }
+      } else {
+        const mapById = new Map(updatedList.map((u) => [u.id, u]));
+        inventoryItems = inventoryItems.map((i) => mapById.get(i.id) || i);
+        saveLocalDemoState();
+        const namesPreview = updatedList.map((u) => u.name).slice(0, 2).join(', ');
+        const extra = updatedList.length > 2 ? ` 외 ${updatedList.length - 2}건` : '';
+        await addActivityLog(`${namesPreview}${extra}`, `일괄 수정 (${updatedList.length}개 · ${changedSummary.join(', ')})`);
+        renderAll();
+        success = true;
+      }
+
+      btn.disabled = false;
+      btn.textContent = '일괄 수정 적용';
+
+      if (success) {
+        bulkSelectedIds.clear();
+        closeItemModal();
+        showToast(`${updatedList.length}개 물품이 일괄 수정되었습니다!`, 'success');
+      }
+    }
+
+    function openItemModal(item = null) {
+      const form = document.getElementById('itemForm');
+      form.reset();
+
+      if (item) {
+        document.getElementById('editItemId').value = item.id;
+        const radio = form.querySelector(`input[name="category"][value="${item.category}"]`);
+        if (radio) radio.checked = true;
+        toggleCategoryFields(item.category);
+
+        document.getElementById('fName').value = item.name || '';
+        document.getElementById('fManufacturer').value = item.manufacturer || '';
+        document.getElementById('fCatNo').value = item.catNo || '';
+        document.getElementById('fStorageTemp').value = item.storageTemp || 'RT';
+        document.getElementById('fLocation').value = item.location || '';
+        document.getElementById('fQuantity').value = item.quantity ?? 0;
+        document.getElementById('fUnit').value = item.unit || 'ea';
+        document.getElementById('fMinStock').value = item.minStock ?? 1;
+
+        document.getElementById('fLotNo').value = item.lotNo || '';
+        document.getElementById('fExpDate').value = item.expDate || '';
+        document.getElementById('fOpenedDate').value = item.openedDate || '';
+        document.getElementById('fMsdsUrl').value = item.msdsUrl || '';
+
+        document.getElementById('fTarget').value = item.target || '';
+        document.getElementById('fHost').value = item.host || 'Rabbit';
+        document.getElementById('fApplication').value = item.application || '';
+        document.getElementById('fDilution').value = item.dilution || '';
+        document.getElementById('fAliquot').checked = Boolean(item.aliquot);
+
+        document.getElementById('fSpec').value = item.spec || '';
+        document.getElementById('fPackUnit').value = item.packUnit || '';
+        document.getElementById('fReorderUrl').value = item.reorderUrl || '';
+        document.getElementById('fMemo').value = item.memo || '';
+      } else {
+        document.getElementById('editItemId').value = '';
+        toggleCategoryFields('reagent');
+      }
+
+      setModalMode('single', item);
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+<!-- ... existing code ... -->
+      // 모달 열기/닫기, 모드 전환 및 폼 제출
+      document.getElementById('openAddModalBtn').addEventListener('click', () => openItemModal(null));
+      document.getElementById('closeModalBtn').addEventListener('click', closeItemModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeItemModal);
+
+      document.querySelectorAll('.modal-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const editId = document.getElementById('editItemId').value;
+          const editingItem = editId ? inventoryItems.find((i) => i.id === editId) : null;
+          setModalMode(btn.dataset.modalMode, editingItem);
+        });
+      });
+
+      // 일괄 등록 행 추가/붙여넣기/수정/복제/삭제
+      document.getElementById('bulkAddRowBtn').addEventListener('click', () => {
+        bulkDraftRows.push(createEmptyBulkRow());
+        renderBulkAddRows();
+      });
+      document.getElementById('bulkAddFiveRowsBtn').addEventListener('click', () => {
+        for (let i = 0; i < 5; i++) bulkDraftRows.push(createEmptyBulkRow());
+        renderBulkAddRows();
+      });
+      document.getElementById('togglePasteBoxBtn').addEventListener('click', () => {
+        document.getElementById('bulkPasteBox').classList.toggle('hidden');
+      });
+      document.getElementById('applyBulkPasteBtn').addEventListener('click', parsePastedLinesToRows);
+
+      document.getElementById('bulkAddRowsBody').addEventListener('input', (e) => {
+        const input = e.target.closest('.bulk-row-input');
+        if (!input) return;
+        const tr = input.closest('tr[data-row-id]');
+        const row = bulkDraftRows.find((r) => r.tempId === tr.dataset.rowId);
+        if (!row) return;
+        const field = input.dataset.field;
+        row[field] = input.type === 'number' ? Number(input.value) : input.value;
+      });
+      document.getElementById('bulkAddRowsBody').addEventListener('change', (e) => {
+        const input = e.target.closest('.bulk-row-input');
+        if (!input) return;
+        const tr = input.closest('tr[data-row-id]');
+        const row = bulkDraftRows.find((r) => r.tempId === tr.dataset.rowId);
+        if (!row) return;
+        const field = input.dataset.field;
+        row[field] = input.type === 'number' ? Number(input.value) : input.value;
+      });
+      document.getElementById('bulkAddRowsBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-bulk-action]');
+        if (!btn) return;
+        const { bulkAction, rowId } = btn.dataset;
+        const idx = bulkDraftRows.findIndex((r) => r.tempId === rowId);
+        if (idx === -1) return;
+        if (bulkAction === 'dup') {
+          const copy = { ...bulkDraftRows[idx], tempId: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` };
+          bulkDraftRows.splice(idx + 1, 0, copy);
+          renderBulkAddRows();
+        } else if (bulkAction === 'del') {
+          bulkDraftRows.splice(idx, 1);
+          if (bulkDraftRows.length === 0) bulkDraftRows.push(createEmptyBulkRow());
+          renderBulkAddRows();
+        }
+      });
+      document.getElementById('saveBulkAddBtn').addEventListener('click', saveBulkAddedItems);
+
+      // 일괄 수정 체크리스트 및 일괄 적용
+      document.getElementById('bulkEditCatFilter').addEventListener('change', renderBulkEditChecklist);
+      document.getElementById('bulkEditSearchInput').addEventListener('input', renderBulkEditChecklist);
+      document.getElementById('bulkSelectAllBtn').addEventListener('click', () => {
+        getBulkEditFilteredItems().forEach((i) => bulkSelectedIds.add(i.id));
+        renderBulkEditChecklist();
+      });
+      document.getElementById('bulkDeselectAllBtn').addEventListener('click', () => {
+        getBulkEditFilteredItems().forEach((i) => bulkSelectedIds.delete(i.id));
+        renderBulkEditChecklist();
+      });
+      document.getElementById('bulkEditChecklist').addEventListener('change', (e) => {
+        const chk = e.target.closest('input.bulk-item-chk');
+        if (!chk) return;
+        const id = chk.dataset.bulkItemId;
+        if (chk.checked) bulkSelectedIds.add(id);
+        else bulkSelectedIds.delete(id);
+        document.getElementById('bulkEditSelectedCount').textContent = bulkSelectedIds.size;
+      });
+      document.getElementById('saveBulkEditBtn').addEventListener('click', applyBulkEditToSelected);
+<!-- ... existing code ... -->
