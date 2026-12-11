@@ -1,1861 +1,1198 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>랩 미팅 당번 확인</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Pretendard Font -->
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
-    <style>
-        body {
-            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
-            -webkit-tap-highlight-color: transparent;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>랩 미팅 · 오토클레이브 당번 확인</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
 </head>
-<body class="min-h-screen pb-16 selection:bg-indigo-100 selection:text-indigo-900">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-    <!-- 상단 헤더 -->
-    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">랩 미팅 당번 확인</h1>
-                        <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">저널·커피: 수요일 / 오토클레이브: 격주(휴회 없음)</span>
-                    </div>
-                    <p class="text-[11px] font-medium text-slate-500 truncate">저널: 12/16·30(수) 후 2·4째 수 · 커피: 매주 수 · tip 오토클레이브: 격주 주간 내 진행</p>
-                    <p class="text-[10px] font-medium text-slate-400" id="header-today-text"></p>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="copyShareLink()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition">
-                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
-                    </svg>
-                    <span class="hidden sm:inline">설정 포함 링크 복사</span>
-                </button>
-                <button type="button" onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 active:scale-95 transition shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    </svg>
-                    <span>기준 설정</span>
-                </button>
-            </div>
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg font-bold shadow-sm">
+          🧪
         </div>
-    </header>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+              랩 미팅 · 오토클레이브 당번 확인
+            </h1>
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Supabase 실시간 연결 준비
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            저널 미팅(12/16·30 후 2·4주 수요일, 1사이클 후 서영·종윤 합류) · 랩미팅 커피(매주 수요일) · tip 오토클레이브(격주 · 완료 시 자동 다음 순번)
+          </p>
+        </div>
+      </div>
 
-    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-open-date-override" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+          📅 이 주 미팅 날짜 변경
+        </button>
+        <button id="btn-open-settings" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          ⚙️ 기준 설정
+        </button>
+        <button id="btn-open-db" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          🗄️ DB 설정
+        </button>
+        <button id="btn-copy-link" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
+          🔗 링크 복사
+        </button>
+      </div>
+    </div>
+  </header>
 
-        <!-- 1. 내 이름 선택 & 개인 알림 배너 -->
-        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
-            <div class="flex items-center justify-between mb-3.5">
-                <div class="flex items-center gap-2">
-                    <span class="text-base">👤</span>
-                    <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
-                </div>
-                <button type="button" id="clear-member-btn" onclick="selectMember(null)" class="hidden text-xs font-medium text-slate-400 hover:text-slate-600 transition">선택 해제</button>
-            </div>
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-            <!-- 11명 이름 칩 (가나다순) -->
-            <div id="member-chips" class="flex flex-wrap gap-2 mb-3"></div>
+    <!-- 내 이름 선택 & 개인 상태 배너 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
+          <p class="text-xs text-slate-500">
+            이름을 선택하면 이번 주 당번 여부와 다가오는 다음 차례(D-day)를 바로 확인할 수 있습니다. (가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.)
+          </p>
+        </div>
+        <button id="btn-clear-user" type="button"
+          class="self-start sm:self-auto text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
+          선택 해제
+        </button>
+      </div>
 
-            <!-- 호칭 생략 안내 문구 -->
-            <p class="text-[11px] text-slate-400 mb-4 leading-relaxed">
-                ※ 가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.
-            </p>
+      <div id="member-chips" class="flex flex-wrap gap-2"></div>
 
-            <!-- 선택된 사람 기준 이번 주 여부 & 다음 예정 배너 -->
-            <div id="personal-status-banner" class="animate-fade-in"></div>
-        </section>
+      <div id="personal-banner" class="rounded-xl p-4 bg-slate-50 border border-slate-200"></div>
+    </section>
 
-        <!-- 2. 주간 당번 대시보드 -->
-        <section class="space-y-4">
-            <!-- 주차 이동 컨트롤 -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-3 sm:px-5 shadow-sm border border-slate-200/80">
-                <div class="flex items-center justify-between sm:justify-start gap-2">
-                    <button type="button" onclick="changeWeek(-1)" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl hover:bg-slate-100 active:scale-95 text-xs sm:text-sm font-semibold text-slate-600 transition" aria-label="이전 주">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path></svg>
-                        <span>이전 주</span>
-                    </button>
-                    <div class="text-center px-2">
-                        <div class="flex items-center justify-center gap-2 flex-wrap">
-                            <span id="week-title-label" class="text-sm sm:text-base font-bold text-slate-900"></span>
-                            <span id="this-week-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">이번 주</span>
-                        </div>
-                        <p id="week-range-label" class="text-xs font-medium text-slate-500 mt-0.5"></p>
-                    </div>
-                    <button type="button" onclick="changeWeek(1)" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl hover:bg-slate-100 active:scale-95 text-xs sm:text-sm font-semibold text-slate-600 transition" aria-label="다음 주">
-                        <span>다음 주</span>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path></svg>
-                    </button>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <button type="button" id="quick-override-btn" onclick="openQuickOverrideModal()" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 transition">
-                        <span>📅</span>
-                        <span id="quick-override-btn-text">이 주 미팅 날짜 변경</span>
-                    </button>
-                    <button type="button" onclick="goToThisWeek()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition whitespace-nowrap">
-                        이번 주
-                    </button>
-                </div>
-            </div>
+    <!-- 주차 네비게이션 -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3.5 shadow-xs">
+      <div class="flex items-center gap-2">
+        <button id="btn-prev-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          &lt; 이전 주
+        </button>
+        <button id="btn-this-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
+          이번 주
+        </button>
+        <button id="btn-next-week" type="button"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
+          다음 주 &gt;
+        </button>
+      </div>
 
-            <!-- 당번 카드 3개 (저널 미팅 / 랩미팅 커피 / tip 오토클레이브) -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div id="journal-card" class="relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-indigo-100 flex flex-col justify-between min-h-[224px] transition-all"></div>
-                <div id="coffee-card" class="relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-amber-100 flex flex-col justify-between min-h-[224px] transition-all"></div>
-                <div id="tip-card" class="relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-emerald-100 flex flex-col justify-between min-h-[224px] transition-all"></div>
-            </div>
-        </section>
+      <div id="week-title-box" class="text-left sm:text-right"></div>
+    </section>
 
-        <!-- 3. 다가오는 일정표 (10주 / 28주 전환) -->
-        <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                    <h2 id="upcoming-table-title" class="text-base sm:text-lg font-bold text-slate-900">다가오는 10주 일정표</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">저널·커피는 수요일 랩미팅 기준(공휴일·휴회 시 이월), tip 오토클레이브는 휴회 없이 격주 주간 내 진행됩니다.</p>
-                </div>
-                <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 shrink-0">
-                    <button type="button" id="btn-weeks-10" onclick="setUpcomingWeeksCount(10)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm">10주 보기</button>
-                    <button type="button" id="btn-weeks-28" onclick="setUpcomingWeeksCount(28)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800">28주 보기</button>
-                </div>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50/80 text-slate-500 text-xs font-semibold border-b border-slate-100">
-                            <th class="py-3 px-4 sm:px-5 whitespace-nowrap">주차 (기간)</th>
-                            <th class="py-3 px-3 sm:px-4 whitespace-nowrap">미팅일 (수/변경)</th>
-                            <th class="py-3 px-3 sm:px-4 whitespace-nowrap text-indigo-700">📚 저널 미팅</th>
-                            <th class="py-3 px-3 sm:px-4 whitespace-nowrap text-amber-700">☕ 랩미팅 커피</th>
-                            <th class="py-3 px-3 sm:px-5 whitespace-nowrap text-emerald-700">🧪 tip 오토클레이브</th>
-                        </tr>
-                    </thead>
-                    <tbody id="upcoming-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-                </table>
-            </div>
-        </section>
+    <!-- 주간 당번 3카드 -->
+    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
 
-        <!-- 4. 전체 순번 로테이션 보기 -->
-        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-6">
+    <!-- 다가오는 일정표 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
+          <p class="text-xs text-slate-500">
+            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 휴회 없이 격주 진행됩니다.
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="btn-span-10" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            10주 보기
+          </button>
+          <button id="btn-span-28" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
+            28주 보기 (합류 확인)
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[680px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 bg-slate-50/80">
+              <th class="py-3 px-3 rounded-tl-lg">주차 / 기간</th>
+              <th class="py-3 px-3">미팅일 (수/변경)</th>
+              <th class="py-3 px-3">📚 저널 미팅</th>
+              <th class="py-3 px-3">☕ 랩미팅 커피</th>
+              <th class="py-3 px-3 rounded-tr-lg">🧪 tip 오토클레이브 (격주)</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 전체 순번 로테이션 보기 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">전체 순번 로테이션</h2>
+        <p class="text-xs text-slate-500">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
+      </div>
+      <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.</p>
+      <p id="footer-status" class="font-medium text-slate-600"></p>
+    </div>
+  </footer>
+
+  <!-- 모달 1: 이 주 미팅 날짜 변경 -->
+  <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
+        <button type="button" data-close-modal="modal-override" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <p id="override-week-label" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg"></p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">변경할 미팅 날짜</label>
+          <input id="override-date-input" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">변경 사유 (선택)</label>
+          <input id="override-reason-input" type="text" placeholder="예: 교수님 일정으로 목요일 진행"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-override" type="button"
+          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          원래 수요일로 복구
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="modal-override"
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            취소
+          </button>
+          <button id="btn-save-override" type="button"
+            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
+            저장 및 동기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 2: 기준 설정 -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">⚙️ 당번 기준 설정</h3>
+        <button type="button" data-close-modal="modal-settings" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-indigo-800 text-xs">📚 저널 미팅 기준 (2026년 12월 16·30일 후 매달 2·4주 수요일, 1사이클 후 서영·종윤 합류)</div>
+          <div class="grid grid-cols-2 gap-2">
             <div>
-                <h2 class="text-base sm:text-lg font-bold text-slate-900">전체 순번 로테이션</h2>
-                <p class="text-xs text-slate-500 mt-0.5">현재 보고 있는 주간(또는 가장 가까운 예정 주간)의 당번은 배지로, 내 이름은 테두리로 강조됩니다.</p>
+              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
+              <input id="cfg-journal-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
-
-            <!-- 저널 미팅 순번 -->
-            <div class="space-y-2.5">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-                    <h3 class="text-sm font-bold text-indigo-950">저널 미팅 <span id="journal-rotation-count-label" class="font-normal text-xs text-slate-500 ml-1"></span></h3>
-                </div>
-                <div id="journal-rotation-list" class="flex flex-wrap items-center gap-1.5 sm:gap-2 p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-100/80"></div>
-                <p class="text-[11px] text-slate-500 leading-relaxed">
-                    ※ 현재(병화·해월) 및 다음 1사이클(승현~해월) 종료 후 <strong class="text-indigo-700">서영 · 종윤</strong>이 합류하여 11명 순번으로 진행됩니다.
-                </p>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-journal-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
             </div>
-
-            <!-- 커피 & tip 오토클레이브 순번 -->
-            <div class="space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 -ml-1"></span>
-                        <h3 class="text-sm font-bold text-slate-900">랩미팅 커피 &amp; tip 오토클레이브 <span class="font-normal text-xs text-slate-500 ml-1">커피 매주 수요일 · 오토클레이브 격주 휴회 없음 (9명)</span></h3>
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] font-bold">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">☕ 커피 차례</span>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">🧪 오토클레이브 차례</span>
-                    </div>
-                </div>
-                <div id="coffee-tip-rotation-list" class="flex flex-wrap items-center gap-1.5 sm:gap-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80"></div>
-            </div>
-        </section>
-
-        <!-- 푸터 -->
-        <footer class="pt-4 pb-6 text-center space-y-1.5 text-xs text-slate-400">
-            <p class="font-medium text-slate-500">저널 미팅(매달 2·4째 수, 1사이클 후 서영·종윤 합류) · 랩미팅 커피(매주 수) · tip 오토클레이브(격주 · 휴회 없음)</p>
-            <p>가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.</p>
-        </footer>
-
-    </main>
-
-    <!-- 5. 기준 설정 모달 -->
-    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fade-in">
-            <!-- 모달 헤더 -->
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-900">기준 설정 및 일정 관리</h3>
-                    <p class="text-xs text-slate-500">날짜를 선택하면 해당 주간(월~일) 기준으로 자동 보정됩니다.</p>
-                </div>
-                <button type="button" onclick="closeSettingsModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-
-            <!-- 모달 본문 -->
-            <div class="p-6 overflow-y-auto space-y-5">
-                <!-- 저널 미팅 기준 설정 -->
-                <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/70 space-y-3">
-                    <div class="flex items-center gap-2">
-                        <span class="text-base">📚</span>
-                        <h4 class="text-sm font-bold text-indigo-950">저널 미팅 기준 (매달 둘째·넷째 수요일)</h4>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">기준 수요일</label>
-                            <input type="date" id="set-journal-date" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <p id="journal-week-hint" class="text-[11px] text-indigo-700 mt-1 font-medium"></p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">해당 수요일 당번</label>
-                            <select id="set-journal-member" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 랩미팅 커피 기준 설정 -->
-                <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/70 space-y-3">
-                    <div class="flex items-center gap-2">
-                        <span class="text-base">☕</span>
-                        <h4 class="text-sm font-bold text-amber-950">랩미팅 커피 기준 (매주 수요일)</h4>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">기준 수요일</label>
-                            <input type="date" id="set-coffee-date" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <p id="coffee-week-hint" class="text-[11px] text-amber-700 mt-1 font-medium"></p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">해당 수요일 당번</label>
-                            <select id="set-coffee-member" class="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- tip 오토클레이브 기준 설정 -->
-                <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-3">
-                    <div class="flex items-center gap-2">
-                        <span class="text-base">🧪</span>
-                        <h4 class="text-sm font-bold text-emerald-950">tip 오토클레이브 기준 (격주 · 휴회 없음)</h4>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">기준 주간 (아무 요일 선택)</label>
-                            <input type="date" id="set-tip-date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <p id="tip-week-hint" class="text-[11px] text-emerald-700 mt-1 font-medium"></p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">해당 주간 당번</label>
-                            <select id="set-tip-member" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 한국 공휴일 수요일 자동 휴회 토글 -->
-                <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200/70 flex items-center justify-between gap-3">
-                    <div>
-                        <h4 class="text-sm font-bold text-rose-950">🇰🇷 공휴일 수요일 자동 휴회 (저널·커피만)</h4>
-                        <p class="text-xs text-slate-600 mt-0.5">2026~2028년 법정·대체공휴일이 수요일이면 저널·커피를 자동 휴회하고 순번을 이월합니다. (tip 오토클레이브는 휴회 없이 진행)</p>
-                    </div>
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input type="checkbox" id="set-skip-holidays" class="sr-only peer">
-                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
-                    </label>
-                </div>
-
-                <!-- 수동 휴회 주간 관리 (저널·커피만 적용) -->
-                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div>
-                        <h4 class="text-sm font-bold text-slate-800">🗓️ 랩미팅 휴회 주간 (저널·커피 순번 이월)</h4>
-                        <p class="text-xs text-slate-500 mt-0.5">학회·방학 등으로 랩미팅을 쉬는 주를 추가하면 저널·커피 순번만 이월됩니다. (tip 오토클레이브 제외)</p>
-                    </div>
-                    <div class="flex gap-2">
-                        <input type="date" id="add-skip-week-input" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-800">
-                        <button type="button" onclick="addSkippedWeek()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 active:scale-95 transition whitespace-nowrap">주간 추가</button>
-                    </div>
-                    <div id="skip-week-list" class="flex flex-wrap gap-2 pt-1"></div>
-                </div>
-
-                <!-- 미팅 날짜 변경 목록 (교수님 일정 등) -->
-                <div class="p-4 rounded-2xl bg-violet-50/60 border border-violet-200/70 space-y-3">
-                    <div>
-                        <h4 class="text-sm font-bold text-violet-950">📅 미팅 날짜 변경 목록 (교수님 일정 등)</h4>
-                        <p class="text-xs text-slate-600 mt-0.5">수요일 미팅을 다른 날짜로 옮기면 공휴일 스킵 없이 변경된 날짜에 저널·커피가 정상 진행됩니다.</p>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">원래 주간 (아무 요일 선택)</label>
-                            <input type="date" id="add-override-week-input" class="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-violet-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">변경할 미팅 날짜</label>
-                            <input type="date" id="add-override-date-input" class="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-violet-500">
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <input type="text" id="add-override-note-input" placeholder="변경 사유 (예: 교수님 학회, 공휴일 대체)" maxlength="24" class="flex-1 px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-violet-500">
-                        <button type="button" onclick="addOverrideInModal()" class="px-4 py-2 rounded-xl bg-violet-700 text-white text-xs font-bold hover:bg-violet-600 active:scale-95 transition whitespace-nowrap">변경 추가</button>
-                    </div>
-                    <div id="override-list" class="space-y-1.5 pt-1"></div>
-                </div>
-            </div>
-
-            <!-- 모달 푸터 -->
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row gap-2.5 justify-between items-center">
-                <button type="button" onclick="resetSettingsToDefault()" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition">기본값으로 초기화</button>
-                <div class="flex gap-2 w-full sm:w-auto">
-                    <button type="button" onclick="saveAndCopyShareLink()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 transition">
-                        설정 포함 링크 복사
-                    </button>
-                    <button type="button" onclick="saveSettingsFromModal()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 active:scale-95 transition shadow-sm">
-                        저장하기
-                    </button>
-                </div>
-            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- 6. 주간 퀵 미팅 날짜 변경 모달 -->
-    <div id="quick-override-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-in">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
-                    <p id="quick-override-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
-                </div>
-                <button type="button" onclick="closeQuickOverrideModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-amber-800 text-xs">☕ 랩미팅 커피 기준 (매주 수요일 · 공휴일/휴회 시 이월)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
+              <input id="cfg-coffee-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
-            <div class="p-6 space-y-4">
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
-                    원래 수요일 랩미팅을 다른 날짜로 옮기면, 해당 주간의 <strong>저널 미팅·랩미팅 커피</strong>가 변경된 날짜 기준으로 진행됩니다. (수요일이 공휴일이어도 자동 스킵되지 않음)
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">변경할 미팅 날짜</label>
-                    <input type="date" id="quick-override-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">변경 사유 (선택)</label>
-                    <input type="text" id="quick-override-note" placeholder="예: 교수님 학회, 공휴일 대체" maxlength="24" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-coffee-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
             </div>
-            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
-                <button type="button" id="quick-override-reset-btn" onclick="resetQuickOverride()" class="hidden text-xs font-bold text-rose-600 hover:text-rose-700 transition">원래 수요일로 복구</button>
-                <div class="flex gap-2 ml-auto">
-                    <button type="button" onclick="closeQuickOverrideModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-200/70 hover:bg-slate-200 transition">취소</button>
-                    <button type="button" onclick="saveQuickOverride()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition shadow-sm">반영하기</button>
-                </div>
-            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- 토스트 메시지 -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
-        <div class="px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
-            <span id="toast-icon">✅</span>
-            <span id="toast-message">알림</span>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-emerald-800 text-xs">🧪 tip 오토클레이브 기준 (격주 · 휴회/공휴일 스킵 없음)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 날짜</label>
+              <input id="cfg-auto-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
+              <select id="cfg-auto-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">누적 완료 횟수</label>
+              <input id="cfg-auto-completed" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
         </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+            <input id="cfg-holiday-skip" type="checkbox" class="rounded border-slate-300" />
+            <span>🇰🇷 한국 공휴일 수요일 자동 휴회(저널·커피 이월)</span>
+          </label>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">랩미팅 휴회 주간 추가 (해당 주 월요일 날짜 선택)</label>
+            <div class="flex gap-2">
+              <input id="cfg-skip-week-input" type="date" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <button id="btn-add-skip-week" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">추가</button>
+            </div>
+            <div id="skip-week-list" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-defaults" type="button"
+          class="px-3 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+          초기값으로 되돌리기
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="modal-settings"
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            취소
+          </button>
+          <button id="btn-save-settings" type="button"
+            class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+            저장 및 동기화
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <script>
-        /* ==========================================================================
-           1. 기본 상수 및 순번 데이터
-           ========================================================================== */
-        const ALL_MEMBERS = ['규민', '민진', '병화', '서영', '승현', '시은', '예지', '종윤', '주혁', '해월', '효열'];
-        const JOURNAL_BASE_ORDER = ['승현', '시은', '예지', '주혁', '효열', '민진', '규민', '병화', '해월'];
-        const JOURNAL_EXTENDED_ORDER = ['승현', '시은', '예지', '주혁', '효열', '민진', '규민', '병화', '해월', '서영', '종윤'];
-        const COFFEE_ORDER = ['규민', '효열', '승현', '시은', '예지', '민진', '주혁', '서영', '종윤'];
-        const TIP_ORDER = ['규민', '효열', '승현', '시은', '예지', '민진', '주혁', '서영', '종윤'];
-        const WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  <!-- 모달 3: Supabase DB 설정 -->
+  <div id="modal-db" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">🗄️ Supabase 실시간 동기화 설정</h3>
+        <button type="button" data-close-modal="modal-db" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Project URL</label>
+          <input id="db-url-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Publishable / anon Key</label>
+          <input id="db-key-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Room ID</label>
+          <input id="db-room-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" data-close-modal="modal-db"
+          class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          닫기
+        </button>
+        <button id="btn-connect-db" type="button"
+          class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">
+          연결 및 불러오기
+        </button>
+      </div>
+    </div>
+  </div>
 
-        const STORAGE_KEY_MEMBER = 'lab_duty_my_name_v8';
-        const STORAGE_KEY_CONFIG = 'lab_duty_config_v8';
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
-        // 2026~2028 대한민국 법정 공휴일 및 대체공휴일
-        const KR_HOLIDAYS = {
-            // 2026년
-            '2026-01-01': '신정',
-            '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
-            '2026-03-01': '삼일절', '2026-03-02': '삼일절 대체공휴일',
-            '2026-05-05': '어린이날',
-            '2026-05-24': '부처님오신날', '2026-05-25': '부처님오신날 대체공휴일',
-            '2026-06-06': '현충일',
-            '2026-08-15': '광복절', '2026-08-17': '광복절 대체공휴일',
-            '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
-            '2026-10-03': '개천절', '2026-10-05': '개천절 대체공휴일',
-            '2026-10-09': '한글날',
-            '2026-12-25': '성탄절',
-            // 2027년
-            '2027-01-01': '신정',
-            '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '설날 대체공휴일',
-            '2027-03-01': '삼일절',
-            '2027-05-05': '어린이날',
-            '2027-05-13': '부처님오신날',
-            '2027-06-06': '현충일',
-            '2027-08-15': '광복절', '2027-08-16': '광복절 대체공휴일',
-            '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
-            '2027-10-03': '개천절', '2027-10-04': '개천절 대체공휴일',
-            '2027-10-09': '한글날', '2027-10-11': '한글날 대체공휴일',
-            '2027-12-25': '성탄절', '2027-12-27': '성탄절 대체공휴일',
-            // 2028년
-            '2028-01-01': '신정',
-            '2028-01-26': '설날', '2028-01-27': '설날 연휴', '2028-01-28': '설날 연휴',
-            '2028-03-01': '삼일절',
-            '2028-05-03': '부처님오신날',
-            '2028-05-05': '어린이날',
-            '2028-06-06': '현충일',
-            '2028-08-15': '광복절',
-            '2028-10-02': '추석 연휴', '2028-10-03': '개천절·추석', '2028-10-04': '추석 연휴', '2028-10-05': '추석 대체공휴일',
-            '2028-10-09': '한글날',
-            '2028-12-25': '성탄절'
+  <script>
+    const JOURNAL_BASE_9 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월"];
+    const JOURNAL_EXTENDED_11 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월", "서영", "종윤"];
+    const COFFEE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
+    const AUTOCLAVE_9 = ["규민", "효열", "승현", "시은", "예지", "민진", "주혁", "서영", "종윤"];
+
+    const ALL_MEMBERS = Array.from(new Set([
+      ...JOURNAL_EXTENDED_11,
+      ...COFFEE_9,
+      ...AUTOCLAVE_9
+    ])).sort((a, b) => a.localeCompare(b, "ko"));
+
+    const KR_HOLIDAYS = new Set([
+      "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02",
+      "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-06", "2026-08-15", "2026-08-17",
+      "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09",
+      "2026-12-25",
+      "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01",
+      "2027-05-05", "2027-05-13", "2027-06-06", "2027-06-07", "2027-08-15", "2027-08-16",
+      "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09",
+      "2027-10-11", "2027-12-25",
+      "2028-01-01", "2028-01-26", "2028-01-27", "2028-01-28", "2028-03-01", "2028-05-02",
+      "2028-05-05", "2028-06-06", "2028-08-15", "2028-10-02", "2028-10-03", "2028-10-04",
+      "2028-10-09", "2028-12-25"
+    ]);
+
+    const DEFAULT_DB = {
+      url: "https://nyltrfbcxxvdkuizhcrz.supabase.co",
+      key: "sb_publishable_ZXYrNAh4Lu1UXxbvSoA3Kw_n2g5hL3e",
+      room: "default_lab_room"
+    };
+
+    const DEFAULT_CONFIG = {
+      journalAnchorDate: "2026-12-16",
+      journalAnchorAssignee: "병화",
+      coffeeAnchorDate: "2026-12-09",
+      coffeeAnchorAssignee: "효열",
+      autoclaveAnchorDate: "2026-12-09",
+      autoclaveAnchorAssignee: "시은",
+      autoclaveCompletedCount: 0,
+      skipHolidays: true,
+      manualSkipMondays: [],
+      meetingOverrides: {} // { "2026-12-07": { date: "2026-12-10", reason: "..." } }
+    };
+
+    const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
+    const STORAGE_CONFIG_KEY = "lab_duty_config_v1";
+    const STORAGE_DB_KEY = "lab_duty_db_v1";
+
+    function safeGet(key, fallback = null) {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+
+    function normalizeSupabaseUrl(raw) {
+      let u = (raw || "").trim();
+      if (!u) return DEFAULT_DB.url;
+      u = u.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+      return u;
+    }
+
+    function parseYMD(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toYMD(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+      return d;
+    }
+
+    function getMondayOf(date) {
+      const day = date.getDay(); // 0=Sun..6=Sat
+      const diff = day === 0 ? -6 : 1 - day;
+      return addDays(date, diff);
+    }
+
+    function formatShortDate(date) {
+      const wd = ["일", "월", "화", "수", "목", "금", "토"][date.getDay()];
+      return `${date.getMonth() + 1}/${date.getDate()}(${wd})`;
+    }
+
+    function formatWeekRange(monday) {
+      const sunday = addDays(monday, 6);
+      return `${monday.getMonth() + 1}/${monday.getDate()} ~ ${sunday.getMonth() + 1}/${sunday.getDate()}`;
+    }
+
+    function getDdayLabel(targetDate) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+      const diffDays = Math.round((target - today) / 86400000);
+      if (diffDays === 0) return "오늘";
+      if (diffDays > 0) return `D-${diffDays}`;
+      return `D+${Math.abs(diffDays)}`;
+    }
+
+    let state = {
+      selectedUser: safeGet(STORAGE_USER_KEY, ""),
+      weekOffset: 0,
+      spanWeeks: 10,
+      config: loadInitialConfig(),
+      db: loadInitialDb(),
+      pollTimer: null
+    };
+
+    function loadInitialConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = safeGet(STORAGE_CONFIG_KEY);
+        let base = { ...DEFAULT_CONFIG };
+        if (raw) {
+          base = { ...base, ...JSON.parse(raw) };
+        }
+        if (params.get("cfg")) {
+          const decoded = JSON.parse(decodeURIComponent(params.get("cfg")));
+          base = { ...base, ...decoded };
+        }
+        return base;
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function loadInitialDb() {
+      try {
+        const raw = safeGet(STORAGE_DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            url: normalizeSupabaseUrl(parsed.url || DEFAULT_DB.url),
+            key: (parsed.key || DEFAULT_DB.key).trim(),
+            room: (parsed.room || DEFAULT_DB.room).trim()
+          };
+        }
+      } catch {}
+      return { ...DEFAULT_DB };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    function isMeetingDaySkipped(meetingDate, mondayStr) {
+      if ((state.config.manualSkipMondays || []).includes(mondayStr)) {
+        return { skipped: true, reason: "랩미팅 휴회 주간" };
+      }
+      const ymd = toYMD(meetingDate);
+      if (state.config.skipHolidays && KR_HOLIDAYS.has(ymd)) {
+        return { skipped: true, reason: "한국 공휴일 휴회" };
+      }
+      return { skipped: false, reason: "" };
+    }
+
+    function getWeekMeetingDate(monday) {
+      const mStr = toYMD(monday);
+      const ov = (state.config.meetingOverrides || {})[mStr];
+      if (ov && ov.date) {
+        return {
+          date: parseYMD(ov.date),
+          overridden: true,
+          reason: ov.reason || "일정 변경"
         };
+      }
+      return {
+        date: addDays(monday, 2), // 수요일
+        overridden: false,
+        reason: ""
+      };
+    }
 
-        /* ==========================================================================
-           2. 안전한 스토리지 & 히스토리 헬퍼 (샌드박스 환경 보호)
-           ========================================================================== */
-        function safeStorageGet(key) {
-            try {
-                return window.localStorage ? window.localStorage.getItem(key) : null;
-            } catch (e) {
-                return null;
+    function isJournalScheduledForWeek(monday) {
+      const mStr = toYMD(monday);
+      const y = monday.getFullYear();
+      const m = monday.getMonth() + 1;
+      const d = monday.getDate();
+
+      // 2026년 12월 예외 주간: 12/16 주간(월: 2026-12-14), 12/30 주간(월: 2026-12-28)
+      if (y === 2026 && m === 12) {
+        return mStr === "2026-12-14" || mStr === "2026-12-28";
+      }
+
+      // 그 외 주간: 해당 월의 둘째·넷째 주(8~14일, 22~28일 주간 기준)
+      return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
+    }
+
+    function computeScheduleForRange(startMonday, countWeeks) {
+      const rows = [];
+      let journalTurnCount = 0;
+      let coffeeTurnCount = 0;
+
+      // 기준점(anchor) 이전/이후 상대 계산을 위해 2026-12-07 주간부터 순차 시뮬레이션
+      const simStart = getMondayOf(parseYMD("2026-12-07"));
+      const totalSimWeeks = Math.max(
+        countWeeks + Math.round((startMonday - simStart) / (7 * 86400000)) + 2,
+        60
+      );
+
+      // 기준 담당자 시작 인덱스 찾기
+      let journalIdx = JOURNAL_BASE_9.indexOf(state.config.journalAnchorAssignee);
+      if (journalIdx < 0) journalIdx = 7; // 병화
+
+      let coffeeIdx = COFFEE_9.indexOf(state.config.coffeeAnchorAssignee);
+      if (coffeeIdx < 0) coffeeIdx = 1; // 효열
+
+      let autoBaseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveAnchorAssignee);
+      if (autoBaseIdx < 0) autoBaseIdx = 3; // 시은
+
+      const autoAnchorMonday = getMondayOf(parseYMD(state.config.autoclaveAnchorDate || "2026-12-09"));
+      const completedOffset = Number(state.config.autoclaveCompletedCount || 0);
+
+      for (let i = 0; i < totalSimWeeks; i++) {
+        const mon = addDays(simStart, i * 7);
+        const monStr = toYMD(mon);
+        const meetingInfo = getWeekMeetingDate(mon);
+        const skipInfo = meetingInfo.overridden
+          ? { skipped: false, reason: "" }
+          : isMeetingDaySkipped(meetingInfo.date, monStr);
+
+        // 1) 저널 미팅 계산 (현재 남은 병화·해월 + 다음 1사이클 9명 이후 서영·종윤 합류)
+        const journalScheduled = isJournalScheduledForWeek(mon);
+        let journalAssignee = null;
+        let journalJoinedNew = false;
+
+        if (journalScheduled && !skipInfo.skipped) {
+          // 2026-12-14 주는 병화(인덱스 7), 2026-12-28 주는 해월(인덱스 8)부터 시작하도록 정렬
+          const seqBeforeJoin = 11; // 병화, 해월(2) + 승현~해월 1사이클(9) = 11회차까지 9명 순환
+          if (journalTurnCount < seqBeforeJoin) {
+            const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
+            journalAssignee = JOURNAL_BASE_9[idx];
+          } else {
+            const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
+            journalAssignee = JOURNAL_EXTENDED_11[afterIdx];
+            if (journalAssignee === "서영" || journalAssignee === "종윤") {
+              journalJoinedNew = true;
             }
-        }
-
-        function safeStorageSet(key, value) {
-            try {
-                if (window.localStorage) window.localStorage.setItem(key, value);
-            } catch (e) {}
-        }
-
-        function safeStorageRemove(key) {
-            try {
-                if (window.localStorage) window.localStorage.removeItem(key);
-            } catch (e) {}
-        }
-
-        function safeReplaceHistory(url) {
-            try {
-                if (window.history && typeof window.history.replaceState === 'function') {
-                    window.history.replaceState({}, '', url);
-                }
-            } catch (e) {}
-        }
-
-        /* ==========================================================================
-           3. 날짜 및 주간(월~일) 유틸리티
-           ========================================================================== */
-        function getToday() {
-            const now = new Date();
-            return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        }
-
-        function formatDateISO(date) {
-            const y = date.getFullYear();
-            const m = String(date.getMonth() + 1).padStart(2, '0');
-            const d = String(date.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        function parseDateISO(str) {
-            if (!str || typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
-            const [y, m, d] = str.split('-').map(Number);
-            const dt = new Date(y, m - 1, d);
-            return isNaN(dt.getTime()) ? null : dt;
-        }
-
-        function addDays(date, days) {
-            return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-        }
-
-        function addWeeks(monday, weeks) {
-            return addDays(monday, weeks * 7);
-        }
-
-        function diffWeeks(mon1, mon2) {
-            const utc1 = Date.UTC(mon1.getFullYear(), mon1.getMonth(), mon1.getDate());
-            const utc2 = Date.UTC(mon2.getFullYear(), mon2.getMonth(), mon2.getDate());
-            return Math.round((utc2 - utc1) / (86400000 * 7));
-        }
-
-        function getMonday(date) {
-            const day = date.getDay();
-            const diff = day === 0 ? -6 : 1 - day;
-            return new Date(date.getFullYear(), date.getMonth(), date.getDate() + diff);
-        }
-
-        function getWednesdayOfWeek(monday) {
-            return addDays(monday, 2);
-        }
-
-        function getWeekMeta(monday) {
-            // KS X ISO 8601 기준: 목요일이 속한 달의 주차
-            const thu = addDays(monday, 3);
-            const year = thu.getFullYear();
-            const month = thu.getMonth() + 1;
-            const weekNum = Math.ceil(thu.getDate() / 7);
-            return {
-                year,
-                month,
-                weekNum,
-                shortLabel: `${month}월 ${weekNum}주차`,
-                fullLabel: `${year}년 ${month}월 ${weekNum}주차`
-            };
-        }
-
-        function formatWeekRange(monday) {
-            const sun = addDays(monday, 6);
-            return `${monday.getMonth() + 1}/${monday.getDate()} ~ ${sun.getMonth() + 1}/${sun.getDate()}`;
-        }
-
-        function formatDateShortWithDay(date) {
-            return `${date.getMonth() + 1}/${date.getDate()}(${WEEKDAY_NAMES[date.getDay()]})`;
-        }
-
-        function formatDateFullWithDay(date) {
-            return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAY_NAMES[date.getDay()]})`;
-        }
-
-        function formatDday(targetDate) {
-            const today = getToday();
-            const utc1 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-            const utc2 = Date.UTC(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-            const diffDays = Math.round((utc2 - utc1) / 86400000);
-            if (diffDays === 0) return 'D-day';
-            if (diffDays > 0) return `D-${diffDays}`;
-            return `D+${Math.abs(diffDays)}`;
-        }
-
-        function formatRelativeWeek(targetMonday) {
-            const thisMonday = getMonday(getToday());
-            const diff = diffWeeks(thisMonday, targetMonday);
-            if (diff === 0) return '이번 주';
-            if (diff === 1) return '다음 주';
-            if (diff === -1) return '지난 주';
-            return diff > 0 ? `${diff}주 뒤` : `${Math.abs(diff)}주 전`;
-        }
-
-        /* ==========================================================================
-           4. 미팅 날짜(공휴일/유저 변경) 및 저널 미팅 주간 판별
-           ========================================================================== */
-        function getEffectiveMeetingDateInfo(monday) {
-            const origWed = getWednesdayOfWeek(monday);
-            const origWedIso = formatDateISO(origWed);
-            const overrides = config.dateOverrides || {};
-            const ov = overrides[origWedIso];
-
-            if (ov && ov.date) {
-                const ovDate = parseDateISO(ov.date);
-                if (ovDate) {
-                    return {
-                        date: ovDate,
-                        origWed,
-                        origWedIso,
-                        isOverridden: true,
-                        note: ov.note || '',
-                        holidayName: null
-                    };
-                }
-            }
-
-            const holidayName = KR_HOLIDAYS[origWedIso] || null;
-            return {
-                date: origWed,
-                origWed,
-                origWedIso,
-                isOverridden: false,
-                note: '',
-                holidayName
-            };
-        }
-
-        function isJournalMeetingWeek(monday) {
-            const wed = getWednesdayOfWeek(monday);
-            const y = wed.getFullYear();
-            const m = wed.getMonth() + 1;
-            const d = wed.getDate();
-
-            if (y === 2026 && m === 12) {
-                return d === 16 || d === 30;
-            }
-            const nthWed = Math.ceil(d / 7);
-            return nthWed === 2 || nthWed === 4;
-        }
-
-        function getDecJournalBadge(monday) {
-            const iso = formatDateISO(monday);
-            if (iso === '2026-12-14' || iso === '2026-12-28') return '12월 변경 일정';
-            return null;
-        }
-
-        function findNearestJournalWeek(baseMonday) {
-            for (let offset = 0; offset <= 4; offset++) {
-                const fwd = addWeeks(baseMonday, offset);
-                if (isJournalMeetingWeek(fwd)) return fwd;
-                const bwd = addWeeks(baseMonday, -offset);
-                if (isJournalMeetingWeek(bwd)) return bwd;
-            }
-            return baseMonday;
-        }
-
-        /* ==========================================================================
-           5. 상태 관리 (기본 기준, localStorage, URL 파라미터)
-           ========================================================================== */
-        function getDefaultConfig() {
-            return {
-                journalAnchorWeek: '2026-12-14',               // 12/16(수) 주간
-                journalAnchorIdx: JOURNAL_BASE_ORDER.indexOf('병화'), // 7
-                coffeeAnchorWeek: '2026-12-07',                // 12/9(수) 주간
-                coffeeAnchorIdx: COFFEE_ORDER.indexOf('효열'),        // 1
-                tipAnchorWeek: '2026-12-07',                   // 12/7~12/13 주간
-                tipAnchorIdx: TIP_ORDER.indexOf('시은'),              // 3
-                skippedWeeks: [],
-                skipHolidays: true,
-                dateOverrides: {}
-            };
-        }
-
-        let config = getDefaultConfig();
-        let selectedMember = null;
-        let currentViewMonday = getMonday(getToday());
-        let upcomingWeeksCount = 10;
-        let tempSkippedWeeks = [];
-        let tempDateOverrides = {};
-
-        function loadInitialState() {
-            const savedConfigStr = safeStorageGet(STORAGE_KEY_CONFIG);
-            if (savedConfigStr) {
-                try {
-                    const parsed = JSON.parse(savedConfigStr);
-                    if (parsed && typeof parsed === 'object') {
-                        config = { ...getDefaultConfig(), ...parsed };
-                        if (!Array.isArray(config.skippedWeeks)) config.skippedWeeks = [];
-                        if (typeof config.skipHolidays !== 'boolean') config.skipHolidays = true;
-                        if (!config.dateOverrides || typeof config.dateOverrides !== 'object') config.dateOverrides = {};
-                    }
-                } catch (e) {
-                    config = getDefaultConfig();
-                }
-            }
-
-            try {
-                const params = new URLSearchParams(window.location.search || '');
-                if (params.has('ja') || params.has('ca') || params.has('ta') || params.has('hs') || params.has('ov') || params.has('sk')) {
-                    const ja = params.get('ja');
-                    const ji = parseInt(params.get('ji'), 10);
-                    const ca = params.get('ca');
-                    const ci = parseInt(params.get('ci'), 10);
-                    const ta = params.get('ta');
-                    const ti = parseInt(params.get('ti'), 10);
-                    const sk = params.get('sk');
-                    const hs = params.get('hs');
-                    const ov = params.get('ov');
-
-                    if (ja && parseDateISO(ja)) config.journalAnchorWeek = formatDateISO(getMonday(parseDateISO(ja)));
-                    if (!isNaN(ji) && ji >= 0 && ji < JOURNAL_EXTENDED_ORDER.length) config.journalAnchorIdx = ji;
-                    if (ca && parseDateISO(ca)) config.coffeeAnchorWeek = formatDateISO(getMonday(parseDateISO(ca)));
-                    if (!isNaN(ci) && ci >= 0 && ci < COFFEE_ORDER.length) config.coffeeAnchorIdx = ci;
-                    if (ta && parseDateISO(ta)) config.tipAnchorWeek = formatDateISO(getMonday(parseDateISO(ta)));
-                    if (!isNaN(ti) && ti >= 0 && ti < TIP_ORDER.length) config.tipAnchorIdx = ti;
-                    if (sk !== null) {
-                        config.skippedWeeks = sk
-                            ? [...new Set(sk.split(',').filter(d => parseDateISO(d)).map(d => formatDateISO(getMonday(parseDateISO(d)))))]
-                            : [];
-                    }
-                    if (hs !== null) {
-                        config.skipHolidays = hs !== '0';
-                    }
-                    if (ov !== null) {
-                        const parsedOv = {};
-                        if (ov) {
-                            ov.split(',').forEach(entry => {
-                                const parts = entry.split(':');
-                                if (parts.length >= 2 && parseDateISO(parts[0]) && parseDateISO(parts[1])) {
-                                    parsedOv[parts[0]] = {
-                                        date: parts[1],
-                                        note: parts[2] ? decodeURIComponent(parts[2]) : ''
-                                    };
-                                }
-                            });
-                        }
-                        config.dateOverrides = parsedOv;
-                    }
-                    safeStorageSet(STORAGE_KEY_CONFIG, JSON.stringify(config));
-                    showToast('공유된 일정 설정이 적용되었습니다.', '🔗');
-                }
-            } catch (e) {}
-
-            const savedMember = safeStorageGet(STORAGE_KEY_MEMBER);
-            if (savedMember && ALL_MEMBERS.includes(savedMember)) {
-                selectedMember = savedMember;
-            }
-        }
-
-        /* ==========================================================================
-           6. 핵심 당번 계산 엔진
-           ========================================================================== */
-        function isManualSkippedWeek(monday) {
-            return Array.isArray(config.skippedWeeks) && config.skippedWeeks.includes(formatDateISO(monday));
-        }
-
-        // 수요일 랩미팅(저널·커피)의 휴회 여부 (수동 휴회 + 공휴일 자동 스킵, 단 유저 날짜 변경 시 스킵 안 함)
-        function isLabMeetingSkipped(monday) {
-            if (isManualSkippedWeek(monday)) return true;
-            if (config.skipHolidays) {
-                const eff = getEffectiveMeetingDateInfo(monday);
-                if (!eff.isOverridden && eff.holidayName) return true;
-            }
-            return false;
-        }
-
-        // 1) 저널 미팅 당번 계산 (수요일 랩미팅 휴회·공휴일 이월 + 1사이클 후 서영·종윤 합류)
-        function getJournalDutyForWeek(targetMonday) {
-            const eff = getEffectiveMeetingDateInfo(targetMonday);
-            if (!isJournalMeetingWeek(targetMonday)) {
-                return { hasMeeting: false, isSkipped: false, holidaySkipName: null, member: null, index: null, isExtendedPhase: false, isJoiningTurn: false, effective: eff };
-            }
-            if (isLabMeetingSkipped(targetMonday)) {
-                const holidaySkipName = (!isManualSkippedWeek(targetMonday) && config.skipHolidays && !eff.isOverridden) ? eff.holidayName : null;
-                return { hasMeeting: true, isSkipped: true, holidaySkipName, member: null, index: null, isExtendedPhase: false, isJoiningTurn: false, effective: eff };
-            }
-
-            const anchorDate = parseDateISO(config.journalAnchorWeek) || parseDateISO('2026-12-14');
-            const anchorMonday = getMonday(anchorDate);
-            const anchorIdx = config.journalAnchorIdx;
-            const totalWeekDiff = diffWeeks(anchorMonday, targetMonday);
-
-            let steps = 0;
-            const limit = Math.min(Math.abs(totalWeekDiff), 500);
-            if (totalWeekDiff > 0) {
-                for (let i = 1; i <= limit; i++) {
-                    const cursor = addWeeks(anchorMonday, i);
-                    if (isJournalMeetingWeek(cursor) && !isLabMeetingSkipped(cursor)) steps++;
-                }
-            } else if (totalWeekDiff < 0) {
-                for (let i = 1; i <= limit; i++) {
-                    const cursor = addWeeks(anchorMonday, -i);
-                    if (isJournalMeetingWeek(cursor) && !isLabMeetingSkipped(cursor)) steps--;
-                }
-            }
-
-            if (anchorIdx >= 9) {
-                const len = JOURNAL_EXTENDED_ORDER.length;
-                const idx = ((anchorIdx + steps) % len + len) % len;
-                return {
-                    hasMeeting: true,
-                    isSkipped: false,
-                    holidaySkipName: null,
-                    member: JOURNAL_EXTENDED_ORDER[idx],
-                    index: idx,
-                    isExtendedPhase: true,
-                    isJoiningTurn: false,
-                    effective: eff
-                };
-            }
-
-            const expansionStartStep = (9 - anchorIdx) + 9;
-            if (steps < expansionStartStep) {
-                const idx = ((anchorIdx + steps) % 9 + 9) % 9;
-                return {
-                    hasMeeting: true,
-                    isSkipped: false,
-                    holidaySkipName: null,
-                    member: JOURNAL_BASE_ORDER[idx],
-                    index: idx,
-                    isExtendedPhase: false,
-                    isJoiningTurn: false,
-                    effective: eff
-                };
-            } else {
-                const idx = (steps - expansionStartStep + 9) % 11;
-                const isJoiningTurn = (steps === expansionStartStep || steps === expansionStartStep + 1);
-                return {
-                    hasMeeting: true,
-                    isSkipped: false,
-                    holidaySkipName: null,
-                    member: JOURNAL_EXTENDED_ORDER[idx],
-                    index: idx,
-                    isExtendedPhase: true,
-                    isJoiningTurn,
-                    effective: eff
-                };
-            }
-        }
-
-        // 2) 랩미팅 커피 당번 계산 (매주 수요일 · 공휴일/수동 휴회 시 순번 이월 · 날짜 변경 반영)
-        function getCoffeeDutyForWeek(targetMonday) {
-            const eff = getEffectiveMeetingDateInfo(targetMonday);
-            if (isLabMeetingSkipped(targetMonday)) {
-                const holidaySkipName = (!isManualSkippedWeek(targetMonday) && config.skipHolidays && !eff.isOverridden) ? eff.holidayName : null;
-                return { hasMeeting: true, isSkipped: true, holidaySkipName, member: null, index: null, effective: eff };
-            }
-
-            const anchorDate = parseDateISO(config.coffeeAnchorWeek) || parseDateISO('2026-12-07');
-            const anchorMonday = getMonday(anchorDate);
-            const anchorIdx = config.coffeeAnchorIdx;
-            const totalWeekDiff = diffWeeks(anchorMonday, targetMonday);
-
-            let activeSteps = 0;
-            const limit = Math.min(Math.abs(totalWeekDiff), 500);
-            if (totalWeekDiff > 0) {
-                for (let i = 1; i <= limit; i++) {
-                    const cursor = addWeeks(anchorMonday, i);
-                    if (!isLabMeetingSkipped(cursor)) activeSteps++;
-                }
-            } else if (totalWeekDiff < 0) {
-                for (let i = 1; i <= limit; i++) {
-                    const cursor = addWeeks(anchorMonday, -i);
-                    if (!isLabMeetingSkipped(cursor)) activeSteps--;
-                }
-            }
-
-            const len = COFFEE_ORDER.length;
-            const idx = ((anchorIdx + activeSteps) % len + len) % len;
-            return { hasMeeting: true, isSkipped: false, holidaySkipName: null, member: COFFEE_ORDER[idx], index: idx, effective: eff };
-        }
-
-        // 3) tip 오토클레이브 당번 계산 (격주 / 2주 간격 · 공휴일/휴회/날짜변경 무관 · 스킵 없음)
-        function getTipDutyForWeek(targetMonday) {
-            const anchorDate = parseDateISO(config.tipAnchorWeek) || parseDateISO('2026-12-07');
-            const anchorMonday = getMonday(anchorDate);
-            const anchorIdx = config.tipAnchorIdx;
-            const weekDiff = diffWeeks(anchorMonday, targetMonday);
-
-            if (Math.abs(weekDiff) % 2 !== 0) {
-                return { hasMeeting: false, isSkipped: false, member: null, index: null };
-            }
-
-            const tipSteps = weekDiff / 2;
-            const len = TIP_ORDER.length;
-            const idx = ((anchorIdx + tipSteps) % len + len) % len;
-            return { hasMeeting: true, isSkipped: false, member: TIP_ORDER[idx], index: idx };
-        }
-
-        // 다음 예정 주간 탐색
-        function findNextJournalWeek(fromMonday, memberName = null) {
-            let cursor = new Date(fromMonday.getFullYear(), fromMonday.getMonth(), fromMonday.getDate());
-            for (let i = 0; i < 120; i++) {
-                const info = getJournalDutyForWeek(cursor);
-                if (info.hasMeeting && !info.isSkipped && (!memberName || info.member === memberName)) {
-                    return { monday: cursor, ...info };
-                }
-                cursor = addWeeks(cursor, 1);
-            }
-            return null;
-        }
-
-        function findNextCoffeeWeek(fromMonday, memberName = null) {
-            let cursor = new Date(fromMonday.getFullYear(), fromMonday.getMonth(), fromMonday.getDate());
-            for (let i = 0; i < 60; i++) {
-                const info = getCoffeeDutyForWeek(cursor);
-                if (!info.isSkipped && (!memberName || info.member === memberName)) {
-                    return { monday: cursor, ...info };
-                }
-                cursor = addWeeks(cursor, 1);
-            }
-            return null;
-        }
-
-        function findNextTipWeek(fromMonday, memberName = null) {
-            let cursor = new Date(fromMonday.getFullYear(), fromMonday.getMonth(), fromMonday.getDate());
-            for (let i = 0; i < 100; i++) {
-                const info = getTipDutyForWeek(cursor);
-                if (info.hasMeeting && (!memberName || info.member === memberName)) {
-                    return { monday: cursor, ...info };
-                }
-                cursor = addWeeks(cursor, 1);
-            }
-            return null;
-        }
-
-        /* ==========================================================================
-           7. UI 렌더링
-           ========================================================================== */
-        function renderAll() {
-            const today = getToday();
-            const todayMeta = getWeekMeta(getMonday(today));
-            const headerTodayEl = document.getElementById('header-today-text');
-            if (headerTodayEl) {
-                headerTodayEl.textContent =
-                    `오늘 ${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일 (${WEEKDAY_NAMES[today.getDay()]}) · ${todayMeta.shortLabel}`;
-            }
-
-            renderMemberChips();
-            renderPersonalBanner();
-            renderWeeklyDashboard();
-            renderUpcomingTable();
-            renderRotationLists();
-        }
-
-        function renderMemberChips() {
-            const container = document.getElementById('member-chips');
-            const clearBtn = document.getElementById('clear-member-btn');
-            if (!container) return;
-            if (clearBtn) clearBtn.classList.toggle('hidden', !selectedMember);
-
-            container.innerHTML = ALL_MEMBERS.map(name => {
-                const isSelected = selectedMember === name;
-                const cls = isSelected
-                    ? 'bg-slate-900 text-white shadow-md ring-2 ring-slate-900 ring-offset-1 scale-[1.03]'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200';
-                return `
-                    <button type="button" onclick="selectMember('${name}')"
-                        class="px-3.5 py-2 rounded-xl text-sm font-bold transition-all active:scale-95 ${cls}">
-                        ${name}
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function renderPersonalBanner() {
-            const container = document.getElementById('personal-status-banner');
-            if (!container) return;
-
-            if (!selectedMember) {
-                container.innerHTML = `
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center text-sm text-slate-500">
-                        위에서 <strong class="text-slate-800">본인 이름</strong>을 선택하면 이번 주 당번 여부와 다음 차례 일정을 바로 확인할 수 있어요.
-                    </div>
-                `;
-                return;
-            }
-
-            const thisMonday = getMonday(getToday());
-            const thisJournal = getJournalDutyForWeek(thisMonday);
-            const thisCoffee = getCoffeeDutyForWeek(thisMonday);
-            const thisTip = getTipDutyForWeek(thisMonday);
-            const thisEff = getEffectiveMeetingDateInfo(thisMonday);
-
-            const myDutiesThisWeek = [];
-            if (thisJournal.hasMeeting && !thisJournal.isSkipped && thisJournal.member === selectedMember) {
-                myDutiesThisWeek.push({ type: 'journal', label: `📚 저널 미팅 (${formatDateShortWithDay(thisEff.date)})` });
-            }
-            if (!thisCoffee.isSkipped && thisCoffee.member === selectedMember) {
-                myDutiesThisWeek.push({ type: 'coffee', label: `☕ 랩미팅 커피 (${formatDateShortWithDay(thisEff.date)})` });
-            }
-            if (thisTip.hasMeeting && thisTip.member === selectedMember) {
-                myDutiesThisWeek.push({ type: 'tip', label: `🧪 tip 오토클레이브` });
-            }
-
-            const inJournal = JOURNAL_EXTENDED_ORDER.includes(selectedMember);
-            const inCoffee = COFFEE_ORDER.includes(selectedMember);
-            const inTip = TIP_ORDER.includes(selectedMember);
-
-            const nextJournal = inJournal ? findNextJournalWeek(thisMonday, selectedMember) : null;
-            const nextCoffee = inCoffee ? findNextCoffeeWeek(thisMonday, selectedMember) : null;
-            const nextTip = inTip ? findNextTipWeek(thisMonday, selectedMember) : null;
-
-            const isHighlighted = myDutiesThisWeek.length > 0;
-            let bannerBg = 'bg-slate-50 border-slate-200';
-            let statusIcon = '✨';
-            let statusTitle = `이번 주는 ${selectedMember}님 순서가 아닙니다.`;
-            let statusDesc = `이번 주(${formatWeekRange(thisMonday)})는 편하게 참여하세요!`;
-
-            if (myDutiesThisWeek.length >= 2) {
-                bannerBg = 'bg-gradient-to-r from-indigo-600 via-amber-500 to-emerald-500 text-white border-transparent shadow-md';
-                statusIcon = '🔥';
-                statusTitle = `이번 주 ${myDutiesThisWeek.map(d => d.label).join(' · ')} 당번입니다!`;
-                statusDesc = `${selectedMember}님, 이번 주(${formatWeekRange(thisMonday)})에 ${myDutiesThisWeek.length}개 당번이 겹쳐 있습니다.`;
-            } else if (myDutiesThisWeek.length === 1) {
-                const duty = myDutiesThisWeek[0];
-                if (duty.type === 'journal') {
-                    bannerBg = 'bg-indigo-600 text-white border-transparent shadow-md';
-                    statusIcon = '📚';
-                    statusTitle = `이번 주 ${formatDateShortWithDay(thisEff.date)} 저널 미팅 당번입니다!`;
-                    statusDesc = `이번 주 ${formatDateFullWithDay(thisEff.date)} 랩미팅 종료 후 저널 발표를 준비해 주세요.${thisEff.isOverridden ? ` (일정 변경${thisEff.note ? ': ' + thisEff.note : ''})` : ''}`;
-                } else if (duty.type === 'coffee') {
-                    bannerBg = 'bg-amber-500 text-white border-transparent shadow-md';
-                    statusIcon = '☕';
-                    statusTitle = `이번 주 ${formatDateShortWithDay(thisEff.date)} 랩미팅 커피 당번입니다!`;
-                    statusDesc = `이번 주 ${formatDateFullWithDay(thisEff.date)} 랩미팅 커피 차례입니다.${thisEff.isOverridden ? ` (일정 변경${thisEff.note ? ': ' + thisEff.note : ''})` : ''}`;
-                } else {
-                    bannerBg = 'bg-emerald-600 text-white border-transparent shadow-md';
-                    statusIcon = '🧪';
-                    statusTitle = `이번 주 tip 오토클레이브 당번입니다!`;
-                    statusDesc = `이번 주(${formatWeekRange(thisMonday)}) 주간 내 편한 날에 오토클레이브를 진행해 주세요.`;
-                }
-            }
-
-            const subCardClass = isHighlighted
-                ? 'bg-white/15 border-white/20 text-white'
-                : 'bg-white border-slate-200/80 text-slate-800';
-            const subLabelClass = isHighlighted ? 'text-white/80' : 'text-slate-500';
-            const badgeClass = isHighlighted ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700';
-
-            container.innerHTML = `
-                <div class="p-4 sm:p-5 rounded-2xl border ${bannerBg} space-y-4">
-                    <div class="flex items-start gap-3">
-                        <span class="text-2xl leading-none mt-0.5">${statusIcon}</span>
-                        <div>
-                            <p class="text-base sm:text-lg font-extrabold leading-snug">${statusTitle}</p>
-                            <p class="text-xs sm:text-sm ${isHighlighted ? 'text-white/90' : 'text-slate-500'} mt-0.5">${statusDesc}</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div class="p-3 rounded-xl border ${subCardClass} flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-semibold ${subLabelClass}">📚 다음 저널 미팅</p>
-                                <p class="text-sm font-bold mt-0.5 truncate">
-                                    ${inJournal && nextJournal ? formatDateFullWithDay(nextJournal.effective.date) : '해당 없음'}
-                                </p>
-                            </div>
-                            ${inJournal && nextJournal ? `<span class="shrink-0 px-2 py-1 rounded-lg text-xs font-extrabold ${badgeClass}">${formatDday(nextJournal.effective.date)}</span>` : ''}
-                        </div>
-
-                        <div class="p-3 rounded-xl border ${subCardClass} flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-semibold ${subLabelClass}">☕ 다음 랩미팅 커피</p>
-                                <p class="text-sm font-bold mt-0.5 truncate">
-                                    ${inCoffee && nextCoffee ? formatDateFullWithDay(nextCoffee.effective.date) : '해당 없음'}
-                                </p>
-                            </div>
-                            ${inCoffee && nextCoffee ? `<span class="shrink-0 px-2 py-1 rounded-lg text-xs font-extrabold ${badgeClass}">${formatDday(nextCoffee.effective.date)}</span>` : ''}
-                        </div>
-
-                        <div class="p-3 rounded-xl border ${subCardClass} flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-semibold ${subLabelClass}">🧪 다음 tip 오토클레이브</p>
-                                <p class="text-sm font-bold mt-0.5 truncate">
-                                    ${inTip && nextTip ? formatWeekRange(nextTip.monday) : '해당 없음'}
-                                </p>
-                            </div>
-                            ${inTip && nextTip ? `<span class="shrink-0 px-2 py-1 rounded-lg text-xs font-extrabold ${badgeClass}">${formatRelativeWeek(nextTip.monday)}</span>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderWeeklyDashboard() {
-            const thisMonday = getMonday(getToday());
-            const isThisWeek = formatDateISO(currentViewMonday) === formatDateISO(thisMonday);
-            const meta = getWeekMeta(currentViewMonday);
-            const rangeText = formatWeekRange(currentViewMonday);
-            const eff = getEffectiveMeetingDateInfo(currentViewMonday);
-
-            document.getElementById('week-title-label').textContent = `${meta.fullLabel} · ${rangeText}`;
-            document.getElementById('this-week-badge').classList.toggle('hidden', !isThisWeek);
-            document.getElementById('week-range-label').textContent = eff.isOverridden
-                ? `랩미팅 변경일: ${formatDateFullWithDay(eff.date)} (원래 ${formatDateShortWithDay(eff.origWed)}${eff.note ? ' · ' + eff.note : ''})`
-                : `정규 랩미팅일: ${formatDateFullWithDay(eff.origWed)}${eff.holidayName && config.skipHolidays ? ' · 🇰🇷 ' + eff.holidayName : ''}`;
-
-            const quickBtn = document.getElementById('quick-override-btn');
-            const quickBtnText = document.getElementById('quick-override-btn-text');
-            if (quickBtn && quickBtnText) {
-                if (eff.isOverridden) {
-                    quickBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-violet-600 hover:bg-violet-700 active:scale-95 transition shadow-sm';
-                    quickBtnText.textContent = `일정 변경됨 (${formatDateShortWithDay(eff.date)})`;
-                } else {
-                    quickBtn.className = 'flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 transition';
-                    quickBtnText.textContent = '이 주 미팅 날짜 변경';
-                }
-            }
-
-            // 1) 저널 미팅 카드
-            const journalInfo = getJournalDutyForWeek(currentViewMonday);
-            const journalCard = document.getElementById('journal-card');
-            const decBadge = getDecJournalBadge(currentViewMonday);
-            const isMeJournal = selectedMember && journalInfo.hasMeeting && !journalInfo.isSkipped && journalInfo.member === selectedMember;
-
-            journalCard.className = `relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[224px] transition-all ${
-                isMeJournal ? 'border-2 border-indigo-500 ring-4 ring-indigo-50' : 'border border-indigo-100'
-            }`;
-
-            if (journalInfo.hasMeeting && !journalInfo.isSkipped) {
-                journalCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">📚 저널 미팅</span>
-                            ${decBadge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">${decBadge}</span>` : ''}
-                            ${journalInfo.isJoiningTurn ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 text-violet-700">신규 합류</span>` : ''}
-                            ${eff.isOverridden ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-600 text-white">일정 변경</span>` : ''}
-                        </div>
-                        <span class="text-xs font-bold text-indigo-700 shrink-0">${formatDateShortWithDay(eff.date)}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-xs font-medium text-slate-400 mb-1">
-                            ${formatDateFullWithDay(eff.date)} 저널 발표자
-                            ${eff.isOverridden ? `<span class="text-violet-600 font-semibold">(원래 ${formatDateShortWithDay(eff.origWed)}${eff.note ? ' · ' + eff.note : ''})</span>` : ''}
-                        </p>
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-3xl sm:text-4xl font-black tracking-tight text-indigo-950">${journalInfo.member}</span>
-                            ${isMeJournal ? '<span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">내 차례!</span>' : ''}
-                        </div>
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span>${decBadge ? '12월 변경 일정 (수요일)' : (journalInfo.isExtendedPhase ? '매달 2·4째 수요일 (11명)' : '매달 2·4째 수요일')}</span>
-                        <span class="font-semibold text-indigo-600">${formatDday(eff.date)}</span>
-                    </div>
-                `;
-            } else {
-                const nextJ = findNextJournalWeek(addWeeks(currentViewMonday, 1));
-                const skipText = journalInfo.holidaySkipName
-                    ? `🇰🇷 공휴일 휴회 (${journalInfo.holidaySkipName}) · 순번 이월`
-                    : (journalInfo.isSkipped ? '휴회 주간 (순번 이월)' : '이번 주 저널 미팅 없음');
-                journalCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">📚 저널 미팅</span>
-                            ${journalInfo.holidaySkipName ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">🇰🇷 ${journalInfo.holidaySkipName}</span>` : ''}
-                        </div>
-                        <span class="text-xs font-semibold text-slate-400 shrink-0">${formatDateShortWithDay(eff.date)}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-sm sm:text-base font-bold ${journalInfo.holidaySkipName ? 'text-rose-600' : 'text-slate-500'}">${skipText}</p>
-                        ${nextJ ? `
-                            <div class="mt-3 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-indigo-900 shrink-0">다음 예정</span>
-                                <span class="text-xs font-bold text-indigo-950 text-right">${formatDateShortWithDay(nextJ.effective.date)} · <strong class="text-indigo-600">${nextJ.member}</strong></span>
-                            </div>
-                        ` : ''}
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 text-xs text-slate-400">
-                        12/16·30(수) 후 27년 1월부터 매달 2·4째 수요일
-                    </div>
-                `;
-            }
-
-            // 2) 랩미팅 커피 카드 (매주 수요일 · 공휴일/휴회 이월 · 날짜 변경 반영)
-            const coffeeInfo = getCoffeeDutyForWeek(currentViewMonday);
-            const coffeeCard = document.getElementById('coffee-card');
-            const isMeCoffee = selectedMember && !coffeeInfo.isSkipped && coffeeInfo.member === selectedMember;
-
-            coffeeCard.className = `relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[224px] transition-all ${
-                isMeCoffee ? 'border-2 border-amber-500 ring-4 ring-amber-50' : 'border border-amber-100'
-            }`;
-
-            if (!coffeeInfo.isSkipped) {
-                coffeeCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">☕ 랩미팅 커피</span>
-                            ${eff.isOverridden ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-600 text-white">일정 변경</span>` : ''}
-                        </div>
-                        <span class="text-xs font-bold text-amber-700 shrink-0">${formatDateShortWithDay(eff.date)}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-xs font-medium text-slate-400 mb-1">
-                            ${formatDateFullWithDay(eff.date)} 커피 당번
-                            ${eff.isOverridden ? `<span class="text-violet-600 font-semibold">(원래 ${formatDateShortWithDay(eff.origWed)}${eff.note ? ' · ' + eff.note : ''})</span>` : ''}
-                        </p>
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-3xl sm:text-4xl font-black tracking-tight text-amber-950">${coffeeInfo.member}</span>
-                            ${isMeCoffee ? '<span class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">내 차례!</span>' : ''}
-                        </div>
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span>매주 수요일 랩미팅</span>
-                        <span class="font-semibold text-amber-600">${formatDday(eff.date)}</span>
-                    </div>
-                `;
-            } else {
-                const nextC = findNextCoffeeWeek(addWeeks(currentViewMonday, 1));
-                const coffeeSkipText = coffeeInfo.holidaySkipName
-                    ? `🇰🇷 공휴일 휴회 (${coffeeInfo.holidaySkipName}) · 순번 이월`
-                    : '휴회 주간 (순번 이월)';
-                coffeeCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">☕ 랩미팅 커피</span>
-                            ${coffeeInfo.holidaySkipName ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">🇰🇷 ${coffeeInfo.holidaySkipName}</span>` : ''}
-                        </div>
-                        <span class="text-xs font-semibold text-slate-400 shrink-0">${formatDateShortWithDay(eff.date)}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-sm sm:text-base font-bold ${coffeeInfo.holidaySkipName ? 'text-rose-600' : 'text-slate-500'}">${coffeeSkipText}</p>
-                        ${nextC ? `
-                            <div class="mt-3 p-3 rounded-2xl bg-amber-50/70 border border-amber-100 flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-amber-900 shrink-0">다음 예정</span>
-                                <span class="text-xs font-bold text-amber-950 text-right">${formatDateShortWithDay(nextC.effective.date)} · <strong class="text-amber-600">${nextC.member}</strong></span>
-                            </div>
-                        ` : ''}
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 text-xs text-slate-400">
-                        매주 수요일 랩미팅 (공휴일·휴회 시 이월)
-                    </div>
-                `;
-            }
-
-            // 3) tip 오토클레이브 카드 (격주 · 휴회/공휴일 스킵 없음 · 주간 내 자유 진행)
-            const tipInfo = getTipDutyForWeek(currentViewMonday);
-            const tipCard = document.getElementById('tip-card');
-            const isMeTip = selectedMember && tipInfo.hasMeeting && tipInfo.member === selectedMember;
-
-            tipCard.className = `relative overflow-hidden bg-white rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between min-h-[224px] transition-all ${
-                isMeTip ? 'border-2 border-emerald-500 ring-4 ring-emerald-50' : 'border border-emerald-100'
-            }`;
-
-            if (tipInfo.hasMeeting) {
-                tipCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🧪 tip 오토클레이브</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">격주 · 휴회 없음</span>
-                        </div>
-                        <span class="text-xs font-bold text-emerald-700 shrink-0">${rangeText}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-xs font-medium text-slate-400 mb-1">주간 내 자유 진행 (휴회·공휴일 무관)</p>
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-3xl sm:text-4xl font-black tracking-tight text-emerald-950">${tipInfo.member}</span>
-                            ${isMeTip ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">내 차례!</span>' : ''}
-                        </div>
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span>2주 간격 고정 순환</span>
-                        <span class="font-semibold text-emerald-600">${formatRelativeWeek(currentViewMonday)}</span>
-                    </div>
-                `;
-            } else {
-                const nextT = findNextTipWeek(addWeeks(currentViewMonday, 1));
-                tipCard.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">🧪 tip 오토클레이브</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">격주 · 휴회 없음</span>
-                        </div>
-                        <span class="text-xs font-semibold text-slate-400 shrink-0">${rangeText}</span>
-                    </div>
-                    <div class="my-5">
-                        <p class="text-sm sm:text-base font-bold text-slate-500">이번 주 오토클레이브 없음 (격주 쉬는 주)</p>
-                        ${nextT ? `
-                            <div class="mt-3 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-emerald-900 shrink-0">다음 예정</span>
-                                <span class="text-xs font-bold text-emerald-950 text-right">${formatWeekRange(nextT.monday)} · <strong class="text-emerald-600">${nextT.member}</strong></span>
-                            </div>
-                        ` : ''}
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 text-xs text-slate-400">
-                        휴회·공휴일 무관 · 2주 간격 고정
-                    </div>
-                `;
-            }
-        }
-
-        function renderUpcomingTable() {
-            const tbody = document.getElementById('upcoming-table-body');
-            if (!tbody) return;
-
-            const titleEl = document.getElementById('upcoming-table-title');
-            if (titleEl) titleEl.textContent = `다가오는 ${upcomingWeeksCount}주 일정표`;
-
-            const btn10 = document.getElementById('btn-weeks-10');
-            const btn28 = document.getElementById('btn-weeks-28');
-            if (btn10 && btn28) {
-                btn10.className = upcomingWeeksCount === 10
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800';
-                btn28.className = upcomingWeeksCount === 28
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-500 hover:text-slate-800';
-            }
-
-            const thisMonday = getMonday(getToday());
-            let rowsHtml = '';
-
-            for (let i = 0; i < upcomingWeeksCount; i++) {
-                const mon = addWeeks(thisMonday, i);
-                const meta = getWeekMeta(mon);
-                const manualSkipped = isManualSkippedWeek(mon);
-                const eff = getEffectiveMeetingDateInfo(mon);
-                const isHolidaySkip = !manualSkipped && config.skipHolidays && !eff.isOverridden && !!eff.holidayName;
-
-                const jInfo = getJournalDutyForWeek(mon);
-                const cInfo = getCoffeeDutyForWeek(mon);
-                const tInfo = getTipDutyForWeek(mon);
-
-                const isMeJournal = selectedMember && jInfo.member === selectedMember;
-                const isMeCoffee = selectedMember && cInfo.member === selectedMember;
-                const isMeTip = selectedMember && tInfo.member === selectedMember;
-
-                // 미팅일 컬럼
-                let meetingDateCell = `<span class="text-xs font-semibold text-slate-700">${formatDateShortWithDay(eff.date)}</span>`;
-                if (manualSkipped) {
-                    meetingDateCell = `
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs text-slate-400 line-through">${formatDateShortWithDay(eff.origWed)}</span>
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">휴회</span>
-                        </div>
-                    `;
-                } else if (isHolidaySkip) {
-                    meetingDateCell = `
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs text-rose-400 line-through">${formatDateShortWithDay(eff.origWed)}</span>
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">🇰🇷 ${eff.holidayName}</span>
-                        </div>
-                    `;
-                } else if (eff.isOverridden) {
-                    meetingDateCell = `
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-xs font-bold text-violet-700">${formatDateShortWithDay(eff.date)}</span>
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700" title="${eff.note || '일정 변경'}">일정 변경${eff.note ? ' · ' + eff.note : ''}</span>
-                        </div>
-                    `;
-                }
-
-                // 저널 미팅 컬럼
-                let journalCell = `<span class="text-slate-300">-</span>`;
-                if (jInfo.hasMeeting && jInfo.isSkipped) {
-                    journalCell = jInfo.holidaySkipName
-                        ? `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-xs font-semibold">🇰🇷 공휴일 휴회</span>`
-                        : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs font-medium">휴회</span>`;
-                } else if (jInfo.hasMeeting && jInfo.member) {
-                    const cls = isMeJournal
-                        ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-200'
-                        : 'bg-indigo-50 text-indigo-800';
-                    const decBadge = getDecJournalBadge(mon);
-                    journalCell = `
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${cls}">${jInfo.member}</span>
-                            ${decBadge ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">${decBadge}</span>` : ''}
-                            ${jInfo.isJoiningTurn ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700">신규 합류</span>` : ''}
-                        </div>
-                    `;
-                }
-
-                // 랩미팅 커피 컬럼
-                let coffeeCell = '';
-                if (cInfo.isSkipped) {
-                    coffeeCell = cInfo.holidaySkipName
-                        ? `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-xs font-semibold">🇰🇷 공휴일 휴회</span>`
-                        : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-xs font-medium">휴회</span>`;
-                } else {
-                    const cls = isMeCoffee
-                        ? 'bg-amber-500 text-white shadow-sm ring-2 ring-amber-200'
-                        : 'bg-amber-50 text-amber-900';
-                    coffeeCell = `<span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${cls}">${cInfo.member}</span>`;
-                }
-
-                // tip 오토클레이브 컬럼 (휴회·공휴일 무관)
-                let tipCell = `<span class="text-slate-300">-</span>`;
-                if (tInfo.hasMeeting && tInfo.member) {
-                    const cls = isMeTip
-                        ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-200'
-                        : 'bg-emerald-50 text-emerald-900';
-                    tipCell = `
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold ${cls}">${tInfo.member}</span>
-                            <span class="text-[11px] text-emerald-700/80 font-medium">주간 내</span>
-                        </div>
-                    `;
-                }
-
-                rowsHtml += `
-                    <tr class="${i === 0 ? 'bg-indigo-50/35' : 'hover:bg-slate-50/70'} transition">
-                        <td class="py-3.5 px-4 sm:px-5 whitespace-nowrap">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-slate-800 text-xs sm:text-sm">${meta.shortLabel}</span>
-                                <span class="text-xs text-slate-500">${formatWeekRange(mon)}</span>
-                                ${i === 0 ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">이번 주</span>' : ''}
-                            </div>
-                        </td>
-                        <td class="py-3.5 px-3 sm:px-4 whitespace-nowrap">${meetingDateCell}</td>
-                        <td class="py-3.5 px-3 sm:px-4 whitespace-nowrap">${journalCell}</td>
-                        <td class="py-3.5 px-3 sm:px-4 whitespace-nowrap">${coffeeCell}</td>
-                        <td class="py-3.5 px-3 sm:px-5 whitespace-nowrap">${tipCell}</td>
-                    </tr>
-                `;
-            }
-
-            tbody.innerHTML = rowsHtml;
-        }
-
-        function renderRotationLists() {
-            const nextJournal = findNextJournalWeek(currentViewMonday);
-            const nextCoffee = findNextCoffeeWeek(currentViewMonday);
-            const nextTip = findNextTipWeek(currentViewMonday);
-
-            // 저널 미팅 순번
-            const journalIdx = nextJournal ? nextJournal.index : -1;
-            const isExtended = nextJournal ? nextJournal.isExtendedPhase : false;
-            const countLabel = document.getElementById('journal-rotation-count-label');
-            if (countLabel) {
-                countLabel.textContent = isExtended
-                    ? '매달 둘째·넷째 수요일 (11명 순번 진행 중)'
-                    : '12/16·30(수) 후 27년 1월부터 매달 2·4째 수요일 (현재 9명 → 1사이클 후 11명)';
-            }
-
-            const journalRotEl = document.getElementById('journal-rotation-list');
-            if (journalRotEl) {
-                journalRotEl.innerHTML = JOURNAL_EXTENDED_ORDER.map((name, idx) => {
-                    const isCurrent = idx === journalIdx;
-                    const isMe = name === selectedMember;
-                    const isPendingMember = !isExtended && idx >= 9;
-
-                    let badgeCls = 'bg-white text-slate-700 border border-slate-200';
-                    if (isCurrent) {
-                        badgeCls = 'bg-indigo-600 text-white shadow-sm';
-                    } else if (isPendingMember) {
-                        badgeCls = 'bg-indigo-50/70 text-indigo-500 border border-dashed border-indigo-300';
-                    }
-                    const meRing = isMe ? 'ring-2 ring-indigo-500 ring-offset-1' : '';
-
-                    return `
-                        <div class="inline-flex items-center gap-1.5">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${badgeCls} ${meRing}">
-                                ${isCurrent ? '<span>📚 저널</span>' : ''}
-                                ${name}
-                                ${isPendingMember ? '<span class="text-[10px] font-semibold opacity-80">(합류 예정)</span>' : ''}
-                            </span>
-                            ${idx < JOURNAL_EXTENDED_ORDER.length - 1 ? '<span class="text-slate-300 text-xs font-bold">→</span>' : ''}
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            // 커피 & tip 오토클레이브 순번
-            const coffeeIdx = nextCoffee ? nextCoffee.index : -1;
-            const tipIdx = nextTip ? nextTip.index : -1;
-            const coffeeTipRotEl = document.getElementById('coffee-tip-rotation-list');
-            if (coffeeTipRotEl) {
-                coffeeTipRotEl.innerHTML = COFFEE_ORDER.map((name, idx) => {
-                    const isCoffee = idx === coffeeIdx;
-                    const isTip = idx === tipIdx;
-                    const isMe = name === selectedMember;
-
-                    let badgeCls = 'bg-white text-slate-700 border border-slate-200';
-                    let iconPrefix = '';
-                    if (isCoffee && isTip) {
-                        badgeCls = 'bg-gradient-to-r from-amber-500 to-emerald-600 text-white shadow-sm';
-                        iconPrefix = '☕🧪';
-                    } else if (isCoffee) {
-                        badgeCls = 'bg-amber-500 text-white shadow-sm';
-                        iconPrefix = '☕ 커피';
-                    } else if (isTip) {
-                        badgeCls = 'bg-emerald-600 text-white shadow-sm';
-                        iconPrefix = '🧪 오토클레이브';
-                    }
-
-                    const meRing = isMe ? 'ring-2 ring-slate-900 ring-offset-1' : '';
-                    return `
-                        <div class="inline-flex items-center gap-1.5">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${badgeCls} ${meRing}">
-                                ${iconPrefix ? `<span>${iconPrefix}</span>` : ''}
-                                ${name}
-                            </span>
-                            ${idx < COFFEE_ORDER.length - 1 ? '<span class="text-slate-300 text-xs font-bold">→</span>' : ''}
-                        </div>
-                    `;
-                }).join('');
-            }
-        }
-
-        /* ==========================================================================
-           8. 인터랙션 및 설정/퀵변경 모달
-           ========================================================================== */
-        function selectMember(name) {
-            selectedMember = name;
-            if (name) {
-                safeStorageSet(STORAGE_KEY_MEMBER, name);
-            } else {
-                safeStorageRemove(STORAGE_KEY_MEMBER);
-            }
-            renderAll();
-        }
-
-        function changeWeek(delta) {
-            currentViewMonday = addWeeks(currentViewMonday, delta);
-            renderWeeklyDashboard();
-            renderRotationLists();
-        }
-
-        function goToThisWeek() {
-            currentViewMonday = getMonday(getToday());
-            renderWeeklyDashboard();
-            renderRotationLists();
-        }
-
-        function setUpcomingWeeksCount(count) {
-            upcomingWeeksCount = count;
-            renderUpcomingTable();
-        }
-
-        function populateMemberSelects() {
-            document.getElementById('set-journal-member').innerHTML = JOURNAL_EXTENDED_ORDER.map((name, idx) =>
-                `<option value="${idx}">${idx + 1}. ${name}${idx >= 9 ? ' (합류 후)' : ''}</option>`
-            ).join('');
-            document.getElementById('set-coffee-member').innerHTML = COFFEE_ORDER.map((name, idx) =>
-                `<option value="${idx}">${idx + 1}. ${name}</option>`
-            ).join('');
-            document.getElementById('set-tip-member').innerHTML = TIP_ORDER.map((name, idx) =>
-                `<option value="${idx}">${idx + 1}. ${name}</option>`
-            ).join('');
-        }
-
-        function openSettingsModal() {
-            populateMemberSelects();
-            document.getElementById('set-journal-date').value = formatDateISO(getWednesdayOfWeek(parseDateISO(config.journalAnchorWeek) || parseDateISO('2026-12-14')));
-            document.getElementById('set-journal-member').value = config.journalAnchorIdx;
-            document.getElementById('set-coffee-date').value = formatDateISO(getWednesdayOfWeek(parseDateISO(config.coffeeAnchorWeek) || parseDateISO('2026-12-07')));
-            document.getElementById('set-coffee-member').value = config.coffeeAnchorIdx;
-            document.getElementById('set-tip-date').value = config.tipAnchorWeek;
-            document.getElementById('set-tip-member').value = config.tipAnchorIdx;
-            document.getElementById('set-skip-holidays').checked = config.skipHolidays;
-
-            tempSkippedWeeks = [...config.skippedWeeks].sort();
-            tempDateOverrides = JSON.parse(JSON.stringify(config.dateOverrides || {}));
-            renderSkippedWeekList();
-            renderOverrideList();
-            updateModalWeekHints();
-
-            const modal = document.getElementById('settings-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeSettingsModal() {
-            const modal = document.getElementById('settings-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function updateModalWeekHints() {
-            const jRaw = parseDateISO(document.getElementById('set-journal-date').value);
-            const jHint = document.getElementById('journal-week-hint');
-            if (jRaw && jHint) {
-                const mon = getMonday(jRaw);
-                if (!isJournalMeetingWeek(mon)) {
-                    const nearest = findNearestJournalWeek(mon);
-                    jHint.textContent = `저널 수요일이 아니므로 ${formatDateISO(getWednesdayOfWeek(nearest))} (수)로 보정됩니다.`;
-                } else {
-                    const wed = getWednesdayOfWeek(mon);
-                    jHint.textContent = `선택 수요일: ${formatDateISO(wed)} (수) · ${getWeekMeta(mon).shortLabel}`;
-                }
-            }
-
-            const cRaw = parseDateISO(document.getElementById('set-coffee-date').value);
-            const cHint = document.getElementById('coffee-week-hint');
-            if (cRaw && cHint) {
-                const mon = getMonday(cRaw);
-                const wed = getWednesdayOfWeek(mon);
-                cHint.textContent = `선택 수요일: ${formatDateISO(wed)} (수) · ${getWeekMeta(mon).shortLabel}`;
-            }
-
-            const tRaw = parseDateISO(document.getElementById('set-tip-date').value);
-            const tHint = document.getElementById('tip-week-hint');
-            if (tRaw && tHint) {
-                const mon = getMonday(tRaw);
-                tHint.textContent = `선택 주간: ${getWeekMeta(mon).fullLabel} (${formatWeekRange(mon)})`;
-            }
-        }
-
-        function renderSkippedWeekList() {
-            const container = document.getElementById('skip-week-list');
-            if (!container) return;
-            if (tempSkippedWeeks.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400">등록된 휴회 주간이 없습니다.</span>`;
-                return;
-            }
-            container.innerHTML = tempSkippedWeeks.map(monStr => {
-                const mon = parseDateISO(monStr);
-                if (!mon) return '';
-                const meta = getWeekMeta(mon);
-                return `
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-                        ${meta.shortLabel} (${formatWeekRange(mon)})
-                        <button type="button" onclick="removeSkippedWeek('${monStr}')" class="text-slate-400 hover:text-rose-500 font-bold">×</button>
-                    </span>
-                `;
-            }).join('');
-        }
-
-        function addSkippedWeek() {
-            const input = document.getElementById('add-skip-week-input');
-            const raw = parseDateISO(input.value);
-            if (!raw) {
-                showToast('휴회 주간의 날짜를 선택해 주세요.', '⚠️');
-                return;
-            }
-            const monStr = formatDateISO(getMonday(raw));
-            if (!tempSkippedWeeks.includes(monStr)) {
-                tempSkippedWeeks.push(monStr);
-                tempSkippedWeeks.sort();
-                renderSkippedWeekList();
-            }
-            input.value = '';
-        }
-
-        function removeSkippedWeek(monStr) {
-            tempSkippedWeeks = tempSkippedWeeks.filter(d => d !== monStr);
-            renderSkippedWeekList();
-        }
-
-        function renderOverrideList() {
-            const container = document.getElementById('override-list');
-            if (!container) return;
-            const keys = Object.keys(tempDateOverrides).sort();
-            if (keys.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400">등록된 미팅 날짜 변경 내역이 없습니다.</span>`;
-                return;
-            }
-            container.innerHTML = keys.map(origWedIso => {
-                const ov = tempDateOverrides[origWedIso];
-                const origD = parseDateISO(origWedIso);
-                const newD = parseDateISO(ov.date);
-                if (!origD || !newD) return '';
-                return `
-                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-violet-200 text-xs">
-                        <div class="min-w-0">
-                            <span class="font-bold text-slate-500 line-through">${formatDateShortWithDay(origD)}</span>
-                            <span class="mx-1 text-violet-500 font-bold">→</span>
-                            <span class="font-bold text-violet-800">${formatDateShortWithDay(newD)}</span>
-                            ${ov.note ? `<span class="ml-1.5 text-slate-500">(${ov.note})</span>` : ''}
-                        </div>
-                        <button type="button" onclick="removeOverrideInModal('${origWedIso}')" class="text-slate-400 hover:text-rose-500 font-bold px-1">×</button>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function addOverrideInModal() {
-            const weekInput = document.getElementById('add-override-week-input');
-            const dateInput = document.getElementById('add-override-date-input');
-            const noteInput = document.getElementById('add-override-note-input');
-            const rawWeek = parseDateISO(weekInput.value);
-            const rawNewDate = parseDateISO(dateInput.value);
-
-            if (!rawWeek || !rawNewDate) {
-                showToast('원래 주간과 변경할 날짜를 모두 선택해 주세요.', '⚠️');
-                return;
-            }
-            const origWedIso = formatDateISO(getWednesdayOfWeek(getMonday(rawWeek)));
-            tempDateOverrides[origWedIso] = {
-                date: formatDateISO(rawNewDate),
-                note: (noteInput.value || '').trim()
-            };
-            renderOverrideList();
-            weekInput.value = '';
-            dateInput.value = '';
-            noteInput.value = '';
-        }
-
-        function removeOverrideInModal(origWedIso) {
-            delete tempDateOverrides[origWedIso];
-            renderOverrideList();
-        }
-
-        function openQuickOverrideModal() {
-            const eff = getEffectiveMeetingDateInfo(currentViewMonday);
-            const meta = getWeekMeta(currentViewMonday);
-            document.getElementById('quick-override-subtitle').textContent = `${meta.fullLabel} · 원래 수요일: ${formatDateFullWithDay(eff.origWed)}`;
-            document.getElementById('quick-override-date').value = formatDateISO(eff.date);
-            document.getElementById('quick-override-note').value = eff.isOverridden ? eff.note : '';
-            document.getElementById('quick-override-reset-btn').classList.toggle('hidden', !eff.isOverridden);
-
-            const modal = document.getElementById('quick-override-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeQuickOverrideModal() {
-            const modal = document.getElementById('quick-override-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function saveQuickOverride() {
-            const eff = getEffectiveMeetingDateInfo(currentViewMonday);
-            const newDateVal = document.getElementById('quick-override-date').value;
-            const noteVal = (document.getElementById('quick-override-note').value || '').trim();
-            if (!parseDateISO(newDateVal)) {
-                showToast('변경할 날짜를 선택해 주세요.', '⚠️');
-                return;
-            }
-            if (!config.dateOverrides) config.dateOverrides = {};
-            if (newDateVal === eff.origWedIso && !noteVal) {
-                delete config.dateOverrides[eff.origWedIso];
-            } else {
-                config.dateOverrides[eff.origWedIso] = { date: newDateVal, note: noteVal };
-            }
-            safeStorageSet(STORAGE_KEY_CONFIG, JSON.stringify(config));
-            safeReplaceHistory(buildShareUrl());
-            closeQuickOverrideModal();
-            renderAll();
-            showToast('해당 주간 미팅 날짜가 반영되었습니다.', '📅');
-        }
-
-        function resetQuickOverride() {
-            const eff = getEffectiveMeetingDateInfo(currentViewMonday);
-            if (config.dateOverrides && config.dateOverrides[eff.origWedIso]) {
-                delete config.dateOverrides[eff.origWedIso];
-                safeStorageSet(STORAGE_KEY_CONFIG, JSON.stringify(config));
-                safeReplaceHistory(buildShareUrl());
-                renderAll();
-                showToast('원래 수요일 일정으로 복구되었습니다.', '🔄');
-            }
-            closeQuickOverrideModal();
-        }
-
-        function applyModalSettings() {
-            let jMon = getMonday(parseDateISO(document.getElementById('set-journal-date').value) || getToday());
-            if (!isJournalMeetingWeek(jMon)) jMon = findNearestJournalWeek(jMon);
-
-            const cMon = getMonday(parseDateISO(document.getElementById('set-coffee-date').value) || getToday());
-            const tMon = getMonday(parseDateISO(document.getElementById('set-tip-date').value) || getToday());
-
-            config = {
-                journalAnchorWeek: formatDateISO(jMon),
-                journalAnchorIdx: parseInt(document.getElementById('set-journal-member').value, 10),
-                coffeeAnchorWeek: formatDateISO(cMon),
-                coffeeAnchorIdx: parseInt(document.getElementById('set-coffee-member').value, 10),
-                tipAnchorWeek: formatDateISO(tMon),
-                tipAnchorIdx: parseInt(document.getElementById('set-tip-member').value, 10),
-                skippedWeeks: [...tempSkippedWeeks],
-                skipHolidays: document.getElementById('set-skip-holidays').checked,
-                dateOverrides: JSON.parse(JSON.stringify(tempDateOverrides))
-            };
-
-            safeStorageSet(STORAGE_KEY_CONFIG, JSON.stringify(config));
-            safeReplaceHistory(buildShareUrl());
-            renderAll();
-        }
-
-        function saveSettingsFromModal() {
-            applyModalSettings();
-            closeSettingsModal();
-            showToast('일정 기준이 저장되었습니다.', '✅');
-        }
-
-        function saveAndCopyShareLink() {
-            applyModalSettings();
-            copyShareLink();
-            closeSettingsModal();
-        }
-
-        function resetSettingsToDefault() {
-            config = getDefaultConfig();
-            safeStorageRemove(STORAGE_KEY_CONFIG);
-            try {
-                safeReplaceHistory(window.location.pathname || '/');
-            } catch (e) {}
-            closeSettingsModal();
-            renderAll();
-            showToast('기본 설정으로 초기화되었습니다.', '🔄');
-        }
-
-        function buildShareUrl() {
-            try {
-                const origin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
-                const pathname = window.location.pathname || '';
-                const params = new URLSearchParams();
-                params.set('ja', config.journalAnchorWeek);
-                params.set('ji', String(config.journalAnchorIdx));
-                params.set('ca', config.coffeeAnchorWeek);
-                params.set('ci', String(config.coffeeAnchorIdx));
-                params.set('ta', config.tipAnchorWeek);
-                params.set('ti', String(config.tipAnchorIdx));
-                if (config.skippedWeeks.length > 0) {
-                    params.set('sk', config.skippedWeeks.join(','));
-                }
-                if (!config.skipHolidays) {
-                    params.set('hs', '0');
-                }
-                const ovKeys = Object.keys(config.dateOverrides || {}).sort();
-                if (ovKeys.length > 0) {
-                    const ovStr = ovKeys.map(k => {
-                        const item = config.dateOverrides[k];
-                        return `${k}:${item.date}${item.note ? ':' + encodeURIComponent(item.note) : ''}`;
-                    }).join(',');
-                    params.set('ov', ovStr);
-                }
-                return `${origin}${pathname}?${params.toString()}`;
-            } catch (e) {
-                return '';
-            }
-        }
-
-        function copyShareLink() {
-            const url = buildShareUrl();
-            if (!url) {
-                showToast('공유 링크를 생성할 수 없습니다.', '❌');
-                return;
-            }
-            const textarea = document.createElement('textarea');
-            textarea.value = url;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('설정이 포함된 공유 링크가 복사되었습니다!', '📋');
-            } catch (err) {
-                showToast('링크 복사에 실패했습니다.', '❌');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        /* ==========================================================================
-           9. 토스트 알림 및 초기화
-           ========================================================================== */
-        let toastTimer = null;
-        function showToast(message, icon = '✅') {
-            const toast = document.getElementById('toast');
-            if (!toast) return;
-            document.getElementById('toast-message').textContent = message;
-            document.getElementById('toast-icon').textContent = icon;
-
-            toast.classList.remove('opacity-0', 'translate-y-3');
-            toast.classList.add('opacity-100', 'translate-y-0');
-
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', 'translate-y-3');
-            }, 2600);
-        }
-
-        function initApp() {
-            const jDateInput = document.getElementById('set-journal-date');
-            const cDateInput = document.getElementById('set-coffee-date');
-            const tDateInput = document.getElementById('set-tip-date');
-            const modalEl = document.getElementById('settings-modal');
-            const quickOverrideModalEl = document.getElementById('quick-override-modal');
-
-            if (jDateInput) jDateInput.addEventListener('change', updateModalWeekHints);
-            if (cDateInput) cDateInput.addEventListener('change', updateModalWeekHints);
-            if (tDateInput) tDateInput.addEventListener('change', updateModalWeekHints);
-            if (modalEl) {
-                modalEl.addEventListener('click', (e) => {
-                    if (e.target && e.target.id === 'settings-modal') closeSettingsModal();
-                });
-            }
-            if (quickOverrideModalEl) {
-                quickOverrideModalEl.addEventListener('click', (e) => {
-                    if (e.target && e.target.id === 'quick-override-modal') closeQuickOverrideModal();
-                });
-            }
-
-            loadInitialState();
-            renderAll();
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initApp);
-        } else {
-            initApp();
-        }
-    </script>
+          }
+          journalTurnCount += 1;
+        }
+
+        // 2) 커피 당번 계산 (매주 수요일 기준, 휴회/공휴일 시 다음 주로 이월)
+        let coffeeAssignee = null;
+        if (!skipInfo.skipped) {
+          coffeeAssignee = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
+          coffeeTurnCount += 1;
+        }
+
+        // 3) tip 오토클레이브 계산 (휴회/공휴일 무관, 2주 간격 + 완료 체크 시 자동 다음 사람)
+        const weekDiffFromAutoAnchor = Math.round((mon - autoAnchorMonday) / (7 * 86400000));
+        const isAutoclaveWeek = ((weekDiffFromAutoAnchor % 2) + 2) % 2 === 0;
+        const biweeklyStep = Math.floor(weekDiffFromAutoAnchor / 2);
+        const autoclaveAssignee = isAutoclaveWeek
+          ? AUTOCLAVE_9[(((autoBaseIdx + biweeklyStep + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length]
+          : null;
+
+        if (mon >= startMonday && rows.length < countWeeks) {
+          rows.push({
+            monday: mon,
+            mondayStr: monStr,
+            meetingDate: meetingInfo.date,
+            overridden: meetingInfo.overridden,
+            overrideReason: meetingInfo.reason,
+            skipped: skipInfo.skipped,
+            skipReason: skipInfo.reason,
+            journalScheduled,
+            journalAssignee,
+            journalJoinedNew,
+            coffeeAssignee,
+            isAutoclaveWeek,
+            autoclaveAssignee
+          });
+        }
+      }
+
+      return rows;
+    }
+
+    function renderAll() {
+      const now = new Date();
+      const currentMonday = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+      const activeMonday = addDays(currentMonday, state.weekOffset * 7);
+
+      renderMemberChips();
+      renderWeekHeader(currentMonday, activeMonday);
+
+      const rangeRows = computeScheduleForRange(activeMonday, Math.max(state.spanWeeks, 28));
+      const currentRow = rangeRows[0];
+
+      renderWeeklyCards(currentRow);
+      renderPersonalBanner(currentMonday, rangeRows);
+      renderScheduleTable(rangeRows.slice(0, state.spanWeeks), currentMonday);
+      renderRotationOverview(currentRow);
+      renderFooter();
+      updateSpanButtons();
+    }
+
+    function renderMemberChips() {
+      const container = document.getElementById("member-chips");
+      container.innerHTML = ALL_MEMBERS.map((name) => {
+        const active = state.selectedUser === name;
+        return `
+          <button type="button" data-user="${name}"
+            class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+              active
+                ? "bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }">
+            ${name}
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-user]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const u = btn.getAttribute("data-user");
+          state.selectedUser = state.selectedUser === u ? "" : u;
+          safeSet(STORAGE_USER_KEY, state.selectedUser);
+          renderAll();
+        });
+      });
+    }
+
+    function renderWeekHeader(currentMonday, activeMonday) {
+      const diffWeeks = Math.round((activeMonday - currentMonday) / (7 * 86400000));
+      let relLabel = "이번 주";
+      if (diffWeeks === -1) relLabel = "지난 주";
+      else if (diffWeeks < -1) relLabel = `${Math.abs(diffWeeks)}주 전`;
+      else if (diffWeeks === 1) relLabel = "다음 주";
+      else if (diffWeeks > 1) relLabel = `${diffWeeks}주 뒤`;
+
+      document.getElementById("week-title-box").innerHTML = `
+        <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
+          ${activeMonday.getFullYear()}년 ${activeMonday.getMonth() + 1}월 · ${formatWeekRange(activeMonday)}
+        </div>
+        <div class="text-xs font-semibold text-indigo-600">${relLabel}</div>
+      `;
+    }
+
+    function renderWeeklyCards(row) {
+      const user = state.selectedUser;
+      const isMyJournal = user && row.journalAssignee === user;
+      const isMyCoffee = user && row.coffeeAssignee === user;
+      const isMyAuto = user && row.autoclaveAssignee === user;
+
+      const journalBody = row.skipped
+        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
+        : !row.journalScheduled
+          ? `<div class="text-sm font-bold text-slate-500">이번 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
+          : `
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+              ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
+              ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
+            </div>
+            <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
+              예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
+              (${getDdayLabel(row.meetingDate)})
+              ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
+            </div>
+          `;
+
+      const coffeeBody = row.skipped
+        ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 주로 순번이 이월됩니다.</div>`
+        : `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
+            ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
+          </div>
+          <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
+            미팅일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
+            (${getDdayLabel(row.meetingDate)})
+            ${row.overridden ? `<span class="ml-1 text-amber-700 font-semibold">[변경 반영]</span>` : ""}
+          </div>
+        `;
+
+      const autoBody = row.isAutoclaveWeek
+        ? `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
+            ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
+          </div>
+          <div class="text-xs text-slate-600 mt-1.5">
+            격주 진행 · 휴회 주간에도 정상 순환
+          </div>
+          <div class="mt-3 flex items-center gap-2 flex-wrap">
+            <button id="btn-complete-autoclave" type="button"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+              ✅ 돌렸어요 (다음 순번으로)
+            </button>
+            ${Number(state.config.autoclaveCompletedCount || 0) > 0 ? `
+              <button id="btn-undo-autoclave" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
+                ↩ 완료 취소 (${state.config.autoclaveCompletedCount}회)
+              </button>
+            ` : ""}
+          </div>
+        `
+        : `
+          <div class="text-sm font-bold text-slate-500">이번 주 오토클레이브 휴식 주간</div>
+          <div class="text-xs text-slate-400 mt-1">격주 순환(2주마다 돌아옵니다)</div>
+        `;
+
+      document.getElementById("weekly-cards").innerHTML = `
+        <div class="rounded-2xl border ${isMyJournal ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-indigo-600 mb-2">📚 저널 미팅</div>
+          ${journalBody}
+        </div>
+        <div class="rounded-2xl border ${isMyCoffee ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-amber-600 mb-2">☕ 랩미팅 커피</div>
+          ${coffeeBody}
+        </div>
+        <div class="rounded-2xl border ${isMyAuto ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-emerald-600 mb-2">🧪 tip 오토클레이브</div>
+          ${autoBody}
+        </div>
+      `;
+
+      const btnDone = document.getElementById("btn-complete-autoclave");
+      if (btnDone) {
+        btnDone.addEventListener("click", async () => {
+          state.config.autoclaveCompletedCount = Number(state.config.autoclaveCompletedCount || 0) + 1;
+          await persistConfig("오토클레이브 완료! 다음 순번으로 넘어갔습니다.");
+          renderAll();
+        });
+      }
+
+      const btnUndo = document.getElementById("btn-undo-autoclave");
+      if (btnUndo) {
+        btnUndo.addEventListener("click", async () => {
+          state.config.autoclaveCompletedCount = Math.max(0, Number(state.config.autoclaveCompletedCount || 0) - 1);
+          await persistConfig("직전 오토클레이브 완료 체크를 취소했습니다.");
+          renderAll();
+        });
+      }
+    }
+
+    function renderPersonalBanner(currentMonday, rows) {
+      const banner = document.getElementById("personal-banner");
+      const user = state.selectedUser;
+
+      if (!user) {
+        banner.innerHTML = `<div class="text-xs sm:text-sm text-slate-600">위에서 <strong>내 이름</strong>을 선택하면 이번 주 당번과 다가오는 다음 일정을 한눈에 보여드립니다.</div>`;
+        return;
+      }
+
+      const thisWeekRow = rows.find((r) => toYMD(r.monday) === toYMD(currentMonday));
+      const nowDuties = [];
+      if (thisWeekRow?.journalAssignee === user) nowDuties.push("📚 저널 미팅");
+      if (thisWeekRow?.coffeeAssignee === user) nowDuties.push("☕ 랩미팅 커피");
+      if (thisWeekRow?.autoclaveAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
+
+      const nextJournal = rows.find((r) => r.journalAssignee === user);
+      const nextCoffee = rows.find((r) => r.coffeeAssignee === user);
+      const nextAuto = rows.find((r) => r.autoclaveAssignee === user);
+
+      const fmtNext = (item, useMeetingDate) => {
+        if (!item) return "예정 없음";
+        const dt = useMeetingDate ? item.meetingDate : item.monday;
+        return `${formatShortDate(dt)} (${getDdayLabel(dt)})`;
+      };
+
+      banner.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">
+              ${user}님 현황 ·
+              ${nowDuties.length > 0
+                ? `<span class="text-indigo-600">이번 주 당번: ${nowDuties.join(", ")}</span>`
+                : `<span class="text-slate-500">이번 주 예정 당번 없음</span>`}
+            </div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+              <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
+              <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
+              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScheduleTable(rows, currentMonday) {
+      const tbody = document.getElementById("schedule-tbody");
+      const user = state.selectedUser;
+
+      tbody.innerHTML = rows.map((r) => {
+        const isCurrent = toYMD(r.monday) === toYMD(currentMonday);
+        const jMatch = user && r.journalAssignee === user;
+        const cMatch = user && r.coffeeAssignee === user;
+        const aMatch = user && r.autoclaveAssignee === user;
+
+        const meetingCell = r.skipped
+          ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600">${r.skipReason}</span>`
+          : `<span class="tabular-nums font-medium ${r.overridden ? "text-indigo-700 font-bold" : "text-slate-700"}">${formatShortDate(r.meetingDate)}</span>${r.overridden ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold">변경</span>` : ""}`;
+
+        const journalCell = r.skipped
+          ? `<span class="text-xs text-slate-400">이월</span>`
+          : !r.journalScheduled
+            ? `<span class="text-xs text-slate-400">-</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}</span>`;
+
+        const coffeeCell = r.skipped
+          ? `<span class="text-xs text-slate-400">이월</span>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}</span>`;
+
+        const autoCell = r.isAutoclaveWeek
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}</span>`
+          : `<span class="text-xs text-slate-400">휴식</span>`;
+
+        return `
+          <tr class="${isCurrent ? "bg-slate-50/90 font-semibold" : "hover:bg-slate-50/50"}">
+            <td class="py-2.5 px-3 tabular-nums whitespace-nowrap">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">${formatWeekRange(r.monday)}</div>
+              ${isCurrent ? `<span class="text-[10px] font-bold text-indigo-600">이번 주</span>` : ""}
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${meetingCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${journalCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${coffeeCell}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${autoCell}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderRotationOverview(currentRow) {
+      const box = document.getElementById("rotation-overview");
+      const makeChips = (list, activeName, activeCls) => list.map((name) => {
+        const isNow = activeName === name;
+        return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isNow ? activeCls : "bg-slate-100 text-slate-700"}">${name}</span>`;
+      }).join("");
+
+      box.innerHTML = `
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-indigo-700">📚 저널 미팅 (1사이클 후 서영·종윤 합류)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalAssignee, "bg-indigo-600 text-white")}</div>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-amber-700">☕ 랩미팅 커피 (9명 순환)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (격주 · 완료 시 자동 다음 순번)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, currentRow?.autoclaveAssignee, "bg-emerald-600 text-white")}</div>
+        </div>
+      `;
+    }
+
+    function renderFooter() {
+      document.getElementById("footer-status").textContent =
+        `Room: ${state.db.room} · 오토클레이브 완료 누적: ${Number(state.config.autoclaveCompletedCount || 0)}회`;
+    }
+
+    function updateSpanButtons() {
+      const b10 = document.getElementById("btn-span-10");
+      const b28 = document.getElementById("btn-span-28");
+      if (state.spanWeeks === 10) {
+        b10.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
+        b28.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      } else {
+        b28.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer";
+        b10.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer";
+      }
+    }
+
+    function setSyncBadge(text, mode = "ok") {
+      const el = document.getElementById("sync-badge");
+      const dotColor = mode === "ok" ? "bg-emerald-500" : mode === "warn" ? "bg-amber-500" : "bg-rose-500";
+      const cls = mode === "ok"
+        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+        : mode === "warn"
+          ? "bg-amber-50 text-amber-700 border-amber-200"
+          : "bg-rose-50 text-rose-700 border-rose-200";
+      el.className = `inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${cls}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span>${text}`;
+    }
+
+    async function fetchFromSupabase() {
+      const url = normalizeSupabaseUrl(state.db.url);
+      const key = (state.db.key || "").trim();
+      const room = (state.db.room || "default_lab_room").trim();
+      if (!url || !key) {
+        setSyncBadge("로컬 모드 (DB 미설정)", "warn");
+        return;
+      }
+
+      try {
+        const endpoint = `${url}/rest/v1/lab_duty_config?id=eq.${encodeURIComponent(room)}&select=config,updated_at`;
+        const res = await fetch(endpoint, {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0].config && Object.keys(data[0].config).length > 0) {
+          state.config = { ...DEFAULT_CONFIG, ...data[0].config };
+          safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+          renderAll();
+        }
+        setSyncBadge("실시간 동기화 연결됨", "ok");
+      } catch (err) {
+        setSyncBadge("DB 연결 확인 필요 (로컬 동작 중)", "warn");
+      }
+    }
+
+    async function pushToSupabase() {
+      const url = normalizeSupabaseUrl(state.db.url);
+      const key = (state.db.key || "").trim();
+      const room = (state.db.room || "default_lab_room").trim();
+      if (!url || !key) return;
+
+      try {
+        const endpoint = `${url}/rest/v1/lab_duty_config?on_conflict=id`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          },
+          body: JSON.stringify([{
+            id: room,
+            config: state.config,
+            updated_at: new Date().toISOString()
+          }])
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSyncBadge("실시간 동기화 연결됨", "ok");
+      } catch {
+        setSyncBadge("DB 저장 재시도 필요 (로컬 저장됨)", "warn");
+      }
+    }
+
+    async function persistConfig(toastMsg = "설정이 저장되었습니다.") {
+      safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+      await pushToSupabase();
+      showToast(toastMsg);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+      });
+
+      document.getElementById("btn-prev-week").addEventListener("click", () => {
+        state.weekOffset -= 1;
+        renderAll();
+      });
+      document.getElementById("btn-this-week").addEventListener("click", () => {
+        state.weekOffset = 0;
+        renderAll();
+      });
+      document.getElementById("btn-next-week").addEventListener("click", () => {
+        state.weekOffset += 1;
+        renderAll();
+      });
+
+      document.getElementById("btn-span-10").addEventListener("click", () => {
+        state.spanWeeks = 10;
+        renderAll();
+      });
+      document.getElementById("btn-span-28").addEventListener("click", () => {
+        state.spanWeeks = 28;
+        renderAll();
+      });
+
+      document.getElementById("btn-clear-user").addEventListener("click", () => {
+        state.selectedUser = "";
+        safeSet(STORAGE_USER_KEY, "");
+        renderAll();
+      });
+
+      document.getElementById("btn-copy-link").addEventListener("click", async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("cfg", encodeURIComponent(JSON.stringify(state.config)));
+        try {
+          await navigator.clipboard.writeText(url.toString());
+          showToast("설정 포함 링크가 복사되었습니다!");
+        } catch {
+          showToast("링크 복사에 실패했습니다. 주소창을 직접 복사해 주세요.");
+        }
+      });
+
+      // 미팅 날짜 변경 모달
+      document.getElementById("btn-open-date-override").addEventListener("click", () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const existing = (state.config.meetingOverrides || {})[monStr];
+        const defaultDate = existing?.date || toYMD(addDays(activeMon, 2));
+
+        document.getElementById("override-week-label").textContent =
+          `대상 주간: ${activeMon.getFullYear()}년 ${activeMon.getMonth() + 1}월 (${formatWeekRange(activeMon)})`;
+        document.getElementById("override-date-input").value = defaultDate;
+        document.getElementById("override-reason-input").value = existing?.reason || "";
+        openModal("modal-override");
+      });
+
+      document.getElementById("btn-save-override").addEventListener("click", async () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const newDate = document.getElementById("override-date-input").value;
+        const reason = document.getElementById("override-reason-input").value.trim();
+
+        if (!newDate) {
+          showToast("변경할 날짜를 선택해 주세요.");
+          return;
+        }
+        state.config.meetingOverrides = {
+          ...(state.config.meetingOverrides || {}),
+          [monStr]: { date: newDate, reason }
+        };
+        closeModal("modal-override");
+        await persistConfig("미팅 날짜 변경이 저장 및 동기화되었습니다.");
+        renderAll();
+      });
+
+      document.getElementById("btn-reset-override").addEventListener("click", async () => {
+        const now = new Date();
+        const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+        const activeMon = addDays(curMon, state.weekOffset * 7);
+        const monStr = toYMD(activeMon);
+        const nextOv = { ...(state.config.meetingOverrides || {}) };
+        delete nextOv[monStr];
+        state.config.meetingOverrides = nextOv;
+        closeModal("modal-override");
+        await persistConfig("원래 수요일 일정으로 복구했습니다.");
+        renderAll();
+      });
+
+      // 기준 설정 모달
+      document.getElementById("btn-open-settings").addEventListener("click", () => {
+        const fillSelect = (selId, currentVal) => {
+          const sel = document.getElementById(selId);
+          sel.innerHTML = ALL_MEMBERS.map((m) => `<option value="${m}" ${m === currentVal ? "selected" : ""}>${m}</option>`).join("");
+        };
+        fillSelect("cfg-journal-assignee", state.config.journalAnchorAssignee);
+        fillSelect("cfg-coffee-assignee", state.config.coffeeAnchorAssignee);
+        fillSelect("cfg-auto-assignee", state.config.autoclaveAnchorAssignee);
+
+        document.getElementById("cfg-journal-date").value = state.config.journalAnchorDate;
+        document.getElementById("cfg-coffee-date").value = state.config.coffeeAnchorDate;
+        document.getElementById("cfg-auto-date").value = state.config.autoclaveAnchorDate;
+        document.getElementById("cfg-auto-completed").value = Number(state.config.autoclaveCompletedCount || 0);
+        document.getElementById("cfg-holiday-skip").checked = Boolean(state.config.skipHolidays);
+
+        renderSkipWeekList();
+        openModal("modal-settings");
+      });
+
+      document.getElementById("btn-add-skip-week").addEventListener("click", () => {
+        const val = document.getElementById("cfg-skip-week-input").value;
+        if (!val) return;
+        const monStr = toYMD(getMondayOf(parseYMD(val)));
+        const list = new Set(state.config.manualSkipMondays || []);
+        list.add(monStr);
+        state.config.manualSkipMondays = Array.from(list).sort();
+        renderSkipWeekList();
+      });
+
+      document.getElementById("btn-save-settings").addEventListener("click", async () => {
+        state.config.journalAnchorDate = document.getElementById("cfg-journal-date").value || DEFAULT_CONFIG.journalAnchorDate;
+        state.config.journalAnchorAssignee = document.getElementById("cfg-journal-assignee").value;
+        state.config.coffeeAnchorDate = document.getElementById("cfg-coffee-date").value || DEFAULT_CONFIG.coffeeAnchorDate;
+        state.config.coffeeAnchorAssignee = document.getElementById("cfg-coffee-assignee").value;
+        state.config.autoclaveAnchorDate = document.getElementById("cfg-auto-date").value || DEFAULT_CONFIG.autoclaveAnchorDate;
+        state.config.autoclaveAnchorAssignee = document.getElementById("cfg-auto-assignee").value;
+        state.config.autoclaveCompletedCount = Math.max(0, Number(document.getElementById("cfg-auto-completed").value || 0));
+        state.config.skipHolidays = document.getElementById("cfg-holiday-skip").checked;
+
+        closeModal("modal-settings");
+        await persistConfig("당번 기준 설정이 저장되었습니다.");
+        renderAll();
+      });
+
+      document.getElementById("btn-reset-defaults").addEventListener("click", async () => {
+        state.config = { ...DEFAULT_CONFIG };
+        closeModal("modal-settings");
+        await persistConfig("기본값으로 되돌렸습니다.");
+        renderAll();
+      });
+
+      // DB 설정 모달
+      document.getElementById("btn-open-db").addEventListener("click", () => {
+        document.getElementById("db-url-input").value = state.db.url;
+        document.getElementById("db-key-input").value = state.db.key;
+        document.getElementById("db-room-input").value = state.db.room;
+        openModal("modal-db");
+      });
+
+      document.getElementById("btn-connect-db").addEventListener("click", async () => {
+        state.db = {
+          url: normalizeSupabaseUrl(document.getElementById("db-url-input").value),
+          key: document.getElementById("db-key-input").value.trim(),
+          room: (document.getElementById("db-room-input").value || "default_lab_room").trim()
+        };
+        safeSet(STORAGE_DB_KEY, JSON.stringify(state.db));
+        closeModal("modal-db");
+        await fetchFromSupabase();
+        await pushToSupabase();
+        renderAll();
+        showToast("DB 설정을 적용했습니다.");
+      });
+    }
+
+    function renderSkipWeekList() {
+      const box = document.getElementById("skip-week-list");
+      const list = state.config.manualSkipMondays || [];
+      if (list.length === 0) {
+        box.innerHTML = `<span class="text-xs text-slate-400">추가된 휴회 주간 없음</span>`;
+        return;
+      }
+      box.innerHTML = list.map((mStr) => `
+        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-semibold">
+          ${mStr} 주간
+          <button type="button" data-del-skip="${mStr}" class="text-rose-500 hover:text-rose-800 font-bold cursor-pointer">&times;</button>
+        </span>
+      `).join("");
+
+      box.querySelectorAll("[data-del-skip]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-del-skip");
+          state.config.manualSkipMondays = (state.config.manualSkipMondays || []).filter((x) => x !== target);
+          renderSkipWeekList();
+        });
+      });
+    }
+
+    (async function init() {
+      bindEvents();
+      renderAll();
+      await fetchFromSupabase();
+      state.pollTimer = setInterval(fetchFromSupabase, 15000);
+    })();
+  </script>
 </body>
 </html>
