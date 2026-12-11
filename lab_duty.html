@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>랩 미팅 · 오토클레이브 당번 확인</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,37 +13,29 @@
       font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-6 sm:pb-0">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
-  <!-- 상단 헤더 (모바일 초슬림 한 줄 배치 / PC 고정) -->
+  <!-- 상단 헤더 -->
   <header class="sm:sticky sm:top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-7 h-7 sm:w-10 sm:h-10 shrink-0 rounded-lg sm:rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm sm:text-lg font-bold shadow-xs">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm sm:text-lg font-bold shadow-xs">
           🧪
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <h1 class="text-sm sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">
-              랩 당번 확인
+              랩 미팅 · 오토클레이브 당번 확인
             </h1>
-            <span id="sync-badge" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span class="hidden xs:inline sm:inline">연결 중</span>
+            <span id="sync-badge" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Supabase 실시간 연결 준비
             </span>
           </div>
           <p class="hidden sm:block text-xs text-slate-500 mt-0.5">
@@ -52,97 +44,86 @@
         </div>
       </div>
 
-      <!-- 액션 버튼 바 (모바일 컴팩트 아이콘+짧은 라벨) -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="btn-open-date-override" type="button"
-          class="px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 active:bg-indigo-100 hover:bg-indigo-100 transition cursor-pointer">
-          📅<span class="hidden sm:inline"> 날짜 변경</span><span class="sm:hidden"> 변경</span>
+          class="px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+          📅<span class="hidden sm:inline"> 이 주 미팅 날짜 변경</span><span class="sm:hidden"> 날짜 변경</span>
         </button>
         <button id="btn-open-settings" type="button"
-          class="px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100 hover:bg-slate-50 transition cursor-pointer">
+          class="px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
           ⚙️<span class="hidden sm:inline"> 기준 설정</span>
-        </button>
-        <button id="btn-open-db" type="button"
-          class="px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100 hover:bg-slate-50 transition cursor-pointer">
-          🗄️<span class="hidden sm:inline"> DB</span>
-        </button>
-        <button id="btn-copy-link" type="button"
-          class="px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold rounded-lg bg-slate-900 text-white active:bg-slate-700 hover:bg-slate-800 transition cursor-pointer">
-          🔗<span class="hidden sm:inline"> 공유</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-3.5 sm:py-6 space-y-3.5 sm:space-y-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- 내 이름 선택 & 개인 상태 배너 -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-2.5 sm:space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <h2 class="text-xs sm:text-sm font-bold text-slate-800">내 이름 선택</h2>
-          <span class="hidden sm:inline text-xs text-slate-500">터치하면 이번 주 당번과 다음 차례(D-day)를 바로 보여줍니다.</span>
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">내 이름 선택</h2>
+          <p class="text-xs text-slate-500">
+            이름을 선택하면 이번 주 당번 여부와 다가오는 다음 차례(D-day)를 바로 확인할 수 있습니다. (가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.)
+          </p>
         </div>
         <button id="btn-clear-user" type="button"
-          class="shrink-0 text-[11px] sm:text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
-          해제
+          class="self-start sm:self-auto text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
+          선택 해제
         </button>
       </div>
 
-      <div id="member-chips" class="flex flex-wrap gap-1.5 sm:gap-2"></div>
+      <div id="member-chips" class="flex flex-wrap gap-2"></div>
 
-      <div id="personal-banner" class="rounded-xl p-3 sm:p-4 bg-slate-50 border border-slate-200"></div>
+      <div id="personal-banner" class="rounded-xl p-4 bg-slate-50 border border-slate-200"></div>
     </section>
 
     <!-- 주차 네비게이션 -->
-    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 bg-white rounded-2xl border border-slate-200 px-3.5 sm:px-5 py-2.5 sm:py-3.5 shadow-xs">
-      <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 sm:px-5 py-3.5 shadow-xs">
+      <div class="flex items-center gap-2">
         <button id="btn-prev-week" type="button"
-          class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-slate-200 bg-white active:bg-slate-100 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
           &lt; 이전 주
         </button>
         <button id="btn-this-week" type="button"
-          class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 active:bg-slate-700 hover:bg-slate-800 text-xs sm:text-sm font-semibold text-white cursor-pointer">
+          class="px-3 py-1.5 rounded-lg border border-slate-900 bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white cursor-pointer">
           이번 주
         </button>
         <button id="btn-next-week" type="button"
-          class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg border border-slate-200 bg-white active:bg-slate-100 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer">
           다음 주 &gt;
         </button>
       </div>
 
-      <div id="week-title-box" class="flex items-center justify-between sm:block text-left sm:text-right border-t sm:border-t-0 border-slate-100 pt-2 sm:pt-0"></div>
+      <div id="week-title-box" class="text-left sm:text-right"></div>
     </section>
 
     <!-- 주간 당번 3카드 -->
-    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4"></section>
+    <section id="weekly-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
 
-    <!-- 다가오는 일정표 (모바일: 카드 리스트 / PC: 테이블) -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-3 sm:space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <!-- 다가오는 일정표 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
-          <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-            저널·커피는 수요일 기준(공휴일·휴회 시 이월), 오토클레이브는 휴회 없이 격주 진행됩니다.
+          <h2 class="text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
+          <p class="text-xs text-slate-500">
+            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 휴회 없이 격주 진행됩니다.
           </p>
         </div>
-        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
           <button id="btn-span-10" type="button"
             class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
             10주 보기
           </button>
           <button id="btn-span-28" type="button"
             class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer">
-            28주 (합류 확인)
+            28주 보기 (합류 확인)
           </button>
         </div>
       </div>
 
-      <!-- 모바일 전용 카드형 일정 리스트 -->
-      <div id="schedule-mobile-list" class="md:hidden space-y-2.5"></div>
-
-      <!-- PC/태블릿 전용 테이블 -->
-      <div class="hidden md:block overflow-x-auto">
+      <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[680px]">
           <thead>
             <tr class="border-b border-slate-200 text-xs font-bold text-slate-500 bg-slate-50/80">
@@ -159,55 +140,54 @@
     </section>
 
     <!-- 전체 순번 로테이션 보기 -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-3 sm:space-y-5">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-5">
       <div>
-        <h2 class="text-sm sm:text-base font-bold text-slate-900">전체 순번 로테이션</h2>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
+        <h2 class="text-base font-bold text-slate-900">전체 순번 로테이션</h2>
+        <p class="text-xs text-slate-500">선택한 주차 기준으로 각 항목의 순번 흐름을 보여줍니다.</p>
       </div>
-      <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+      <div id="rotation-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
     </section>
 
   </main>
 
-  <footer class="border-t border-slate-200 bg-white py-3.5 sm:py-4 px-3.5 sm:px-6 text-[11px] sm:text-xs text-slate-500">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5">
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 sm:px-6 text-xs text-slate-500">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
       <p>가독성을 위해 석사연구원, 박사연구원, 선생님 등 직책 및 호칭은 생략하고 이름만 표기했습니다.</p>
       <p id="footer-status" class="font-medium text-slate-600"></p>
     </div>
   </footer>
 
-  <!-- 모달 1: 이 주 미팅 날짜 변경 (모바일 바텀시트 대응) -->
-  <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden"></div>
+  <!-- 모달 1: 이 주 미팅 날짜 변경 -->
+  <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">📅 이 주 미팅 날짜 변경</h3>
-        <button type="button" data-close-modal="modal-override" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <button type="button" data-close-modal="modal-override" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
       <p id="override-week-label" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg"></p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">변경할 미팅 날짜</label>
-          <input id="override-date-input" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          <input id="override-date-input" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">변경 사유 (선택)</label>
           <input id="override-reason-input" type="text" placeholder="예: 교수님 일정으로 목요일 진행"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
       </div>
-      <div class="flex items-center justify-between gap-2 pt-2">
+      <div class="flex items-center justify-between pt-2">
         <button id="btn-reset-override" type="button"
-          class="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-          수요일 복구
+          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          원래 수요일로 복구
         </button>
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="modal-override"
-            class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
             취소
           </button>
           <button id="btn-save-override" type="button"
-            class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
+            class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
             저장 및 동기화
           </button>
         </div>
@@ -216,25 +196,24 @@
   </div>
 
   <!-- 모달 2: 기준 설정 -->
-  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[88vh] overflow-y-auto">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden"></div>
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">⚙️ 당번 기준 설정</h3>
-        <button type="button" data-close-modal="modal-settings" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <button type="button" data-close-modal="modal-settings" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
 
       <div class="space-y-3 text-sm">
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-          <div class="font-bold text-indigo-800 text-xs">📚 저널 미팅 기준 (12/16·30 후 2·4주 수요일, 1사이클 후 서영·종윤 합류)</div>
+          <div class="font-bold text-indigo-800 text-xs">📚 저널 미팅 기준 (2026년 12월 16·30일 후 매달 2·4주 수요일, 1사이클 후 서영·종윤 합류)</div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
-              <input id="cfg-journal-date" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="cfg-journal-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-journal-assignee" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs"></select>
+              <select id="cfg-journal-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
             </div>
           </div>
         </div>
@@ -244,11 +223,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 수요일</label>
-              <input id="cfg-coffee-date" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="cfg-coffee-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-coffee-assignee" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs"></select>
+              <select id="cfg-coffee-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
             </div>
           </div>
         </div>
@@ -258,47 +237,54 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 날짜</label>
-              <input id="cfg-auto-date" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="cfg-auto-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">기준 담당자</label>
-              <select id="cfg-auto-assignee" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs"></select>
+              <select id="cfg-auto-assignee" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></select>
             </div>
             <div>
-              <label class="block text-xs text-slate-600 mb-1">완료 횟수</label>
-              <input id="cfg-auto-completed" type="number" min="0" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+              <label class="block text-xs text-slate-600 mb-1">누적 완료 횟수</label>
+              <input id="cfg-auto-completed" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
             </div>
           </div>
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-            <input id="cfg-holiday-skip" type="checkbox" class="rounded border-slate-300 w-4 h-4" />
+            <input id="cfg-holiday-skip" type="checkbox" class="rounded border-slate-300" />
             <span>🇰🇷 한국 공휴일 수요일 자동 휴회(저널·커피 이월)</span>
           </label>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">랩미팅 휴회 주간 추가 (해당 주 날짜 선택)</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">랩미팅 휴회 주간 추가 (해당 주 월요일 날짜 선택)</label>
             <div class="flex gap-2">
-              <input id="cfg-skip-week-input" type="date" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
-              <button id="btn-add-skip-week" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">추가</button>
+              <input id="cfg-skip-week-input" type="date" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <button id="btn-add-skip-week" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">추가</button>
             </div>
             <div id="skip-week-list" class="flex flex-wrap gap-1.5 mt-2"></div>
           </div>
         </div>
+
+        <div class="pt-1 flex justify-end">
+          <button id="btn-open-db-admin" type="button"
+            class="text-xs font-semibold text-slate-400 hover:text-slate-700 underline cursor-pointer">
+            관리자용 DB 연결 설정
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2">
+      <div class="flex items-center justify-between pt-2">
         <button id="btn-reset-defaults" type="button"
-          class="px-3 py-2.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
-          초기화
+          class="px-3 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+          초기값으로 되돌리기
         </button>
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="modal-settings"
-            class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
             취소
           </button>
           <button id="btn-save-settings" type="button"
-            class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+            class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
             저장 및 동기화
           </button>
         </div>
@@ -306,35 +292,34 @@
     </div>
   </div>
 
-  <!-- 모달 3: Supabase DB 설정 -->
-  <div id="modal-db" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto sm:hidden"></div>
+  <!-- 모달 3: 관리자용 Supabase DB 설정 -->
+  <div id="modal-db" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">🗄️ Supabase 실시간 동기화 설정</h3>
-        <button type="button" data-close-modal="modal-db" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+        <h3 class="text-base font-bold text-slate-900">🗄️ 관리자용 Supabase 동기화 설정</h3>
+        <button type="button" data-close-modal="modal-db" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">Project URL</label>
-          <input id="db-url-input" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+          <input id="db-url-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">anon / Publishable Key</label>
-          <input id="db-key-input" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+          <input id="db-key-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
         <div>
           <label class="block font-bold text-slate-700 mb-1">Room ID</label>
-          <input id="db-room-input" type="text" class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+          <input id="db-room-input" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button type="button" data-close-modal="modal-db"
-          class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
           닫기
         </button>
         <button id="btn-connect-db" type="button"
-          class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">
+          class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">
           연결 및 불러오기
         </button>
       </div>
@@ -342,7 +327,7 @@
   </div>
 
   <!-- 토스트 메시지 -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
   <script>
     const JOURNAL_BASE_9 = ["승현", "시은", "예지", "주혁", "효열", "민진", "규민", "병화", "해월"];
@@ -635,7 +620,7 @@
 
       renderWeeklyCards(currentRow);
       renderPersonalBanner(currentMonday, rangeRows);
-      renderScheduleViews(rangeRows.slice(0, state.spanWeeks), currentMonday);
+      renderScheduleTable(rangeRows.slice(0, state.spanWeeks), currentMonday);
       renderRotationOverview(currentRow);
       renderFooter();
       updateSpanButtons();
@@ -647,10 +632,10 @@
         const active = state.selectedUser === name;
         return `
           <button type="button" data-user="${name}"
-            class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
+            class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
               active
                 ? "bg-slate-900 text-white shadow-xs ring-2 ring-slate-900 ring-offset-1"
-                : "bg-slate-100 text-slate-700 active:bg-slate-200 hover:bg-slate-200"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }">
             ${name}
           </button>
@@ -676,7 +661,7 @@
       else if (diffWeeks > 1) relLabel = `${diffWeeks}주 뒤`;
 
       document.getElementById("week-title-box").innerHTML = `
-        <div class="text-xs sm:text-base font-extrabold text-slate-900 tabular-nums">
+        <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
           ${activeMonday.getFullYear()}년 ${activeMonday.getMonth() + 1}월 · ${formatWeekRange(activeMonday)}
         </div>
         <div class="text-xs font-semibold text-indigo-600">${relLabel}</div>
@@ -695,11 +680,11 @@
           ? `<div class="text-sm font-bold text-slate-500">이번 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
           : `
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xl sm:text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+              <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
               ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
               ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
             </div>
-            <div class="text-xs text-slate-600 mt-1 tabular-nums">
+            <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
               예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
               (${getDdayLabel(row.meetingDate)})
               ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
@@ -710,10 +695,10 @@
         ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 주로 순번이 이월됩니다.</div>`
         : `
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xl sm:text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
+            <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
             ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
           </div>
-          <div class="text-xs text-slate-600 mt-1 tabular-nums">
+          <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
             미팅일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
             (${getDdayLabel(row.meetingDate)})
             ${row.overridden ? `<span class="ml-1 text-amber-700 font-semibold">[변경 반영]</span>` : ""}
@@ -723,20 +708,20 @@
       const autoBody = row.isAutoclaveWeek
         ? `
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xl sm:text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
+            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
             ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
           </div>
-          <div class="text-xs text-slate-600 mt-1">
+          <div class="text-xs text-slate-600 mt-1.5">
             격주 진행 · 휴회 주간에도 정상 순환
           </div>
-          <div class="mt-2.5 flex items-center gap-2 flex-wrap">
+          <div class="mt-3 flex items-center gap-2 flex-wrap">
             <button id="btn-complete-autoclave" type="button"
-              class="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg bg-emerald-600 active:bg-emerald-700 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
               ✅ 돌렸어요 (다음 순번으로)
             </button>
             ${Number(state.config.autoclaveCompletedCount || 0) > 0 ? `
               <button id="btn-undo-autoclave" type="button"
-                class="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg border border-slate-200 bg-white active:bg-slate-100 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition cursor-pointer">
                 ↩ 완료 취소 (${state.config.autoclaveCompletedCount}회)
               </button>
             ` : ""}
@@ -748,16 +733,16 @@
         `;
 
       document.getElementById("weekly-cards").innerHTML = `
-        <div class="rounded-2xl border ${isMyJournal ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} bg-white p-3.5 sm:p-5 shadow-xs">
-          <div class="text-xs font-bold text-indigo-600 mb-1 sm:mb-2">📚 저널 미팅</div>
+        <div class="rounded-2xl border ${isMyJournal ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-indigo-600 mb-2">📚 저널 미팅</div>
           ${journalBody}
         </div>
-        <div class="rounded-2xl border ${isMyCoffee ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} bg-white p-3.5 sm:p-5 shadow-xs">
-          <div class="text-xs font-bold text-amber-600 mb-1 sm:mb-2">☕ 랩미팅 커피</div>
+        <div class="rounded-2xl border ${isMyCoffee ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-amber-600 mb-2">☕ 랩미팅 커피</div>
           ${coffeeBody}
         </div>
-        <div class="rounded-2xl border ${isMyAuto ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"} bg-white p-3.5 sm:p-5 shadow-xs">
-          <div class="text-xs font-bold text-emerald-600 mb-1 sm:mb-2">🧪 tip 오토클레이브</div>
+        <div class="rounded-2xl border ${isMyAuto ? "border-emerald-400 ring-2 ring-emerald-100" : "border-slate-200"} bg-white p-5 shadow-xs">
+          <div class="text-xs font-bold text-emerald-600 mb-2">🧪 tip 오토클레이브</div>
           ${autoBody}
         </div>
       `;
@@ -786,7 +771,7 @@
       const user = state.selectedUser;
 
       if (!user) {
-        banner.innerHTML = `<div class="text-xs sm:text-sm text-slate-600">위에서 <strong>내 이름</strong>을 터치하면 이번 주 당번과 다음 차례(D-day)를 보여드립니다.</div>`;
+        banner.innerHTML = `<div class="text-xs sm:text-sm text-slate-600">위에서 <strong>내 이름</strong>을 선택하면 이번 주 당번과 다가오는 다음 일정을 한눈에 보여드립니다.</div>`;
         return;
       }
 
@@ -807,25 +792,26 @@
       };
 
       banner.innerHTML = `
-        <div class="space-y-2">
-          <div class="text-xs sm:text-sm font-extrabold text-slate-900">
-            ${user}님 현황 ·
-            ${nowDuties.length > 0
-              ? `<span class="text-indigo-600">이번 주 당번: ${nowDuties.join(", ")}</span>`
-              : `<span class="text-slate-500">이번 주 예정 당번 없음</span>`}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-3 text-xs text-slate-700 tabular-nums">
-            <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80">📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></div>
-            <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80">☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></div>
-            <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80">🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">
+              ${user}님 현황 ·
+              ${nowDuties.length > 0
+                ? `<span class="text-indigo-600">이번 주 당번: ${nowDuties.join(", ")}</span>`
+                : `<span class="text-slate-500">이번 주 예정 당번 없음</span>`}
+            </div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+              <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
+              <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
+              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
+            </div>
           </div>
         </div>
       `;
     }
 
-    function renderScheduleViews(rows, currentMonday) {
+    function renderScheduleTable(rows, currentMonday) {
       const tbody = document.getElementById("schedule-tbody");
-      const mobileList = document.getElementById("schedule-mobile-list");
       const user = state.selectedUser;
 
       tbody.innerHTML = rows.map((r) => {
@@ -865,48 +851,6 @@
           </tr>
         `;
       }).join("");
-
-      mobileList.innerHTML = rows.map((r) => {
-        const isCurrent = toYMD(r.monday) === toYMD(currentMonday);
-        const jMatch = user && r.journalAssignee === user;
-        const cMatch = user && r.coffeeAssignee === user;
-        const aMatch = user && r.autoclaveAssignee === user;
-        const hasMyDuty = jMatch || cMatch || aMatch;
-
-        const meetingBadge = r.skipped
-          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600">${r.skipReason}</span>`
-          : `<span class="text-xs font-bold tabular-nums ${r.overridden ? "text-indigo-700" : "text-slate-600"}">미팅 ${formatShortDate(r.meetingDate)}${r.overridden ? " (변경)" : ""}</span>`;
-
-        const jText = r.skipped ? "이월" : !r.journalScheduled ? "-" : `${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}`;
-        const cText = r.skipped ? "이월" : r.coffeeAssignee;
-        const aText = r.isAutoclaveWeek ? r.autoclaveAssignee : "휴식";
-
-        return `
-          <div class="rounded-xl border ${isCurrent ? "border-slate-900 bg-slate-50/70" : hasMyDuty ? "border-indigo-300 bg-indigo-50/20" : "border-slate-200 bg-white"} p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 tabular-nums">
-                <span class="text-xs font-extrabold text-slate-900">${formatWeekRange(r.monday)}</span>
-                ${isCurrent ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">이번 주</span>` : ""}
-              </div>
-              ${meetingBadge}
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
-              <div class="rounded-lg p-1.5 ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50/70 text-indigo-950"}">
-                <div class="text-[10px] opacity-80">📚 저널</div>
-                <div class="font-bold mt-0.5 truncate">${jText}</div>
-              </div>
-              <div class="rounded-lg p-1.5 ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50/70 text-amber-950"}">
-                <div class="text-[10px] opacity-80">☕ 커피</div>
-                <div class="font-bold mt-0.5 truncate">${cText}</div>
-              </div>
-              <div class="rounded-lg p-1.5 ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50/70 text-emerald-950"}">
-                <div class="text-[10px] opacity-80">🧪 오토클</div>
-                <div class="font-bold mt-0.5 truncate">${aText}</div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
     }
 
     function renderRotationOverview(currentRow) {
@@ -917,15 +861,15 @@
       }).join("");
 
       box.innerHTML = `
-        <div class="p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-2">
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-indigo-700">📚 저널 미팅 (1사이클 후 서영·종윤 합류)</div>
           <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalAssignee, "bg-indigo-600 text-white")}</div>
         </div>
-        <div class="p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-2">
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-amber-700">☕ 랩미팅 커피 (9명 순환)</div>
           <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
         </div>
-        <div class="p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-2">
+        <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (격주 · 완료 시 자동 다음 순번)</div>
           <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, currentRow?.autoclaveAssignee, "bg-emerald-600 text-white")}</div>
         </div>
@@ -957,8 +901,8 @@
         : mode === "warn"
           ? "bg-amber-50 text-amber-700 border-amber-200"
           : "bg-rose-50 text-rose-700 border-rose-200";
-      el.className = `inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded-full border ${cls} shrink-0`;
-      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span><span>${text}</span>`;
+      el.className = `inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full border ${cls} shrink-0`;
+      el.innerHTML = `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${dotColor}"></span>${text}`;
     }
 
     function buildSupabaseHeaders(key, extra = {}) {
@@ -977,7 +921,7 @@
       const key = (state.db.key || "").trim();
       const room = (state.db.room || "default_lab_room").trim();
       if (!url || !key) {
-        setSyncBadge("로컬", "warn");
+        setSyncBadge("로컬 모드 (DB 미설정)", "warn");
         return;
       }
 
@@ -993,9 +937,9 @@
           safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
           renderAll();
         }
-        setSyncBadge("동기화됨", "ok");
+        setSyncBadge("실시간 동기화 연결됨", "ok");
       } catch {
-        setSyncBadge("DB 확인", "warn");
+        setSyncBadge("DB 연결 확인 필요 (로컬 동작 중)", "warn");
       }
     }
 
@@ -1020,9 +964,9 @@
           }])
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setSyncBadge("동기화됨", "ok");
+        setSyncBadge("실시간 동기화 연결됨", "ok");
       } catch {
-        setSyncBadge("저장 재시도", "warn");
+        setSyncBadge("DB 저장 재시도 필요 (로컬 저장됨)", "warn");
       }
     }
 
@@ -1077,17 +1021,6 @@
         renderAll();
       });
 
-      document.getElementById("btn-copy-link").addEventListener("click", async () => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("cfg", encodeURIComponent(JSON.stringify(state.config)));
-        try {
-          await navigator.clipboard.writeText(url.toString());
-          showToast("설정 포함 링크가 복사되었습니다!");
-        } catch {
-          showToast("링크 복사에 실패했습니다.");
-        }
-      });
-
       document.getElementById("btn-open-date-override").addEventListener("click", () => {
         const now = new Date();
         const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
@@ -1120,7 +1053,7 @@
           [monStr]: { date: newDate, reason }
         };
         closeModal("modal-override");
-        await persistConfig("미팅 날짜 변경이 저장되었습니다.");
+        await persistConfig("미팅 날짜 변경이 저장 및 동기화되었습니다.");
         renderAll();
       });
 
@@ -1188,7 +1121,8 @@
         renderAll();
       });
 
-      document.getElementById("btn-open-db").addEventListener("click", () => {
+      document.getElementById("btn-open-db-admin").addEventListener("click", () => {
+        closeModal("modal-settings");
         document.getElementById("db-url-input").value = state.db.url;
         document.getElementById("db-key-input").value = state.db.key;
         document.getElementById("db-room-input").value = state.db.room;
