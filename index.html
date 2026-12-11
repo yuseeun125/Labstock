@@ -60,10 +60,15 @@
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- OneDrive Shortcut -->
+      <a href="https://1drv.ms/f/c/2e7bce3973225189/IgDmfOwK_4NRSZcawbWmzykmAQpXGwmJYOuqnoRueXDoJO8?e=eZaGpe" target="_blank" rel="noopener noreferrer" title="OneDrive 재료비 증빙 폴더 열기" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition flex items-center gap-1">
+        ☁️ <span class="hidden sm:inline">OneDrive 폴더</span>
+      </a>
+
       <!-- Dynamic User Selector + Add Member Button -->
       <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 pl-2.5 pr-1 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
         <span class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400">작업자:</span>
-        <select id="currentUserSelect" onchange="handleUserSelectChange(this.value)" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer max-w-[92px] sm:max-w-[120px]">
+        <select id="currentUserSelect" onchange="handleUserSelectChange(this.value)" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer max-w-[84px] sm:max-w-[120px]">
           <option value="">이름 선택</option>
         </select>
         <button type="button" onclick="openMemberModal()" title="랩원 이름 추가/관리" class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 shadow-xs">
@@ -128,6 +133,7 @@
             <option value="all">상태: 전체</option>
             <option value="low">재고 부족만</option>
             <option value="expiring">유효기간 임박/만료</option>
+            <option value="hasPhoto">도착 사진 있음</option>
           </select>
           <select id="locationFilterSelect" onchange="renderInventory()" class="px-3 py-2 sm:py-1.5 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none">
             <option value="all">위치: 전체</option>
@@ -180,6 +186,7 @@
             <th class="py-3 px-3 w-10 text-center">
               <input id="selectAllCheckbox" type="checkbox" onchange="toggleSelectAllVisible(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
             </th>
+            <th class="py-3 px-3 font-semibold w-16 text-center">사진</th>
             <th class="py-3 px-3 font-semibold">구분</th>
             <th class="py-3 px-3 font-semibold">품목명 / 상세정보</th>
             <th class="py-3 px-3 font-semibold">제조사 · Cat.No</th>
@@ -191,7 +198,7 @@
         </thead>
         <tbody id="inventoryTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
           <tr>
-            <td colspan="8" class="py-12 text-center text-slate-400 text-sm">데이터를 불러오는 중입니다...</td>
+            <td colspan="9" class="py-12 text-center text-slate-400 text-sm">데이터를 불러오는 중입니다...</td>
           </tr>
         </tbody>
       </table>
@@ -220,6 +227,26 @@
     </button>
   </div>
 </nav>
+
+<!-- ========================================================= -->
+<!-- IMAGE LIGHTBOX PREVIEW MODAL                              -->
+<!-- ========================================================= -->
+<div id="photoViewerModal" onclick="closePhotoViewer()" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <div onclick="event.stopPropagation()" class="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl">
+    <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+      <h3 id="photoViewerTitle" class="text-sm font-bold truncate">도착 사진 확인</h3>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="photoViewerOpenOriginal" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+          새 탭에서 열기
+        </a>
+        <button onclick="closePhotoViewer()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+      </div>
+    </div>
+    <div class="p-3 bg-slate-100 dark:bg-slate-950 flex items-center justify-center max-h-[75vh]">
+      <img id="photoViewerImg" src="" alt="도착 물품 사진" class="max-h-[70vh] w-auto object-contain rounded-lg" />
+    </div>
+  </div>
+</div>
 
 <!-- ========================================================= -->
 <!-- MEMBER ADD / MANAGE MODAL                                 -->
@@ -284,6 +311,8 @@
       <!-- MODE 1: SINGLE ADD / EDIT -->
       <form id="singleForm" onsubmit="submitSingleItem(event)" class="space-y-4">
         <input type="hidden" id="editItemId" value="" />
+        <input type="hidden" id="existingPhotoUrl" value="" />
+
         <div class="flex items-center justify-between">
           <h2 id="singleFormTitle" class="text-base font-bold">새 물품 등록</h2>
           <span class="text-[11px] text-slate-400">* 필수 입력</span>
@@ -343,6 +372,33 @@
           </div>
         </div>
 
+        <!-- Photo Upload & OneDrive Link Section -->
+        <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold flex items-center gap-1.5">
+              📷 도착 물품 사진 첨부 <span class="font-normal text-slate-500">(모바일 촬영 / 앨범 선택)</span>
+            </label>
+            <a href="https://1drv.ms/f/c/2e7bce3973225189/IgDmfOwK_4NRSZcawbWmzykmAQpXGwmJYOuqnoRueXDoJO8?e=eZaGpe" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+              ☁️ OneDrive 재료비 폴더 바로가기 ↗
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 shadow-xs">
+              <span>📸 사진 선택 / 촬영</span>
+              <input id="itemPhotoInput" type="file" accept="image/*" onchange="handlePhotoFileChange(event)" class="hidden" />
+            </label>
+            <span id="photoFileNameLabel" class="text-xs text-slate-500 truncate max-w-[200px]">선택된 사진 없음</span>
+            <button id="removePhotoBtn" type="button" onclick="clearSelectedPhoto()" class="hidden px-2.5 py-1.5 rounded-lg text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/40">
+              사진 제거
+            </button>
+          </div>
+
+          <div id="photoPreviewWrap" class="hidden pt-1">
+            <img id="photoPreviewImg" src="" alt="미리보기" class="h-28 w-28 object-cover rounded-xl border border-slate-300 dark:border-slate-600 shadow-xs" />
+          </div>
+        </div>
+
         <!-- Dynamic Category Specific Fields -->
         <div id="reagentFields" class="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
@@ -399,7 +455,7 @@
 
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeRegisterModal()" class="px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">취소</button>
-          <button type="submit" class="px-5 py-2.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">저장하기</button>
+          <button id="singleSubmitBtn" type="submit" class="px-5 py-2.5 sm:py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">저장하기</button>
         </div>
       </form>
 
@@ -573,6 +629,7 @@
   // =========================================================
   const SUPABASE_URL = 'https://nyltrfbcxxvdkuizhcrz.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_ZXYrNAh4Lu1UXxbvSoA3Kw_n2g5hL3e';
+  const PHOTO_BUCKET = 'lab-photos';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // =========================================================
@@ -582,6 +639,7 @@
   let currentCategory = 'all';
   let selectedTableIds = new Set();
   let bulkEditSelectedIds = new Set();
+  let pendingPhotoFile = null;
   let themeMode = localStorage.getItem('labstock_theme') || 'auto';
 
   function getMemberList() {
@@ -718,7 +776,7 @@
     box.className = `fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 md:left-auto md:right-5 md:translate-x-0 z-50 px-4 py-3 rounded-xl text-xs font-semibold text-white shadow-lg whitespace-nowrap ${isError ? 'bg-rose-600' : 'bg-slate-900 dark:bg-indigo-600'}`;
     box.classList.remove('hidden');
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
   }
 
   function scrollToTopMobile() {
@@ -739,7 +797,88 @@
   }
 
   // =========================================================
-  // 3. FETCH & REALTIME SYNC
+  // 3. IMAGE COMPRESSION & STORAGE UPLOAD
+  // =========================================================
+  function compressImage(file, maxWidth = 1280, quality = 0.8) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            resolve(blob || file);
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadItemPhoto(file) {
+    const compressedBlob = await compressImage(file);
+    const filePath = `arrivals/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+    const { error } = await db.storage
+      .from(PHOTO_BUCKET)
+      .upload(filePath, compressedBlob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const { data } = db.storage.from(PHOTO_BUCKET).getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
+  function handlePhotoFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    pendingPhotoFile = file;
+    document.getElementById('photoFileNameLabel').textContent = file.name;
+    document.getElementById('removePhotoBtn').classList.remove('hidden');
+
+    const previewUrl = URL.createObjectURL(file);
+    document.getElementById('photoPreviewImg').src = previewUrl;
+    document.getElementById('photoPreviewWrap').classList.remove('hidden');
+  }
+
+  function clearSelectedPhoto() {
+    pendingPhotoFile = null;
+    document.getElementById('itemPhotoInput').value = '';
+    document.getElementById('existingPhotoUrl').value = '';
+    document.getElementById('photoFileNameLabel').textContent = '선택된 사진 없음';
+    document.getElementById('photoPreviewImg').src = '';
+    document.getElementById('photoPreviewWrap').classList.add('hidden');
+    document.getElementById('removePhotoBtn').classList.add('hidden');
+  }
+
+  function openPhotoViewer(url, title) {
+    if (!url) return;
+    document.getElementById('photoViewerTitle').textContent = title || '도착 사진 확인';
+    document.getElementById('photoViewerImg').src = url;
+    document.getElementById('photoViewerOpenOriginal').href = url;
+    document.getElementById('photoViewerModal').classList.remove('hidden');
+  }
+
+  function closePhotoViewer() {
+    document.getElementById('photoViewerModal').classList.add('hidden');
+    document.getElementById('photoViewerImg').src = '';
+  }
+
+  // =========================================================
+  // 4. FETCH & REALTIME SYNC
   // =========================================================
   async function fetchItems() {
     const badge = document.getElementById('syncStatusBadge');
@@ -781,7 +920,7 @@
   }
 
   // =========================================================
-  // 4. EXPIRY & STATS HELPERS
+  // 5. EXPIRY & STATS HELPERS
   // =========================================================
   function getExpiryStatus(expDateStr) {
     if (!expDateStr) return { status: 'none', label: '-' };
@@ -850,6 +989,7 @@
         const st = getExpiryStatus(item.details?.exp_date).status;
         if (st !== 'expired' && st !== 'soon') return false;
       }
+      if (statusFilter === 'hasPhoto' && !item.details?.photo_url) return false;
 
       if (q) {
         const hay = [
@@ -889,7 +1029,7 @@
   }
 
   // =========================================================
-  // 5. RENDER BOTH MOBILE CARDS & DESKTOP TABLE
+  // 6. RENDER BOTH MOBILE CARDS & DESKTOP TABLE
   // =========================================================
   function renderInventory() {
     const items = getFilteredItems();
@@ -919,6 +1059,7 @@
       const expInfo = getExpiryStatus(item.details?.exp_date);
       const checked = selectedTableIds.has(item.id) ? 'checked' : '';
       const subDetail = buildSubDetailText(item);
+      const photoUrl = item.details?.photo_url || '';
 
       let expPill = '';
       if (expInfo.status === 'expired') {
@@ -940,13 +1081,22 @@
             ${isLow ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-600 text-white">발주필요</span>' : ''}
           </div>
 
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(item.name)}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              ${escapeHtml(item.manufacturer || '제조사 미입력')} ${item.cat_no ? `· ${escapeHtml(item.cat_no)}` : ''}
-            </p>
-            ${subDetail ? `<p class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1">${subDetail}</p>` : ''}
-            ${expPill ? `<div class="mt-1">${expPill}</div>` : ''}
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                ${escapeHtml(item.manufacturer || '제조사 미입력')} ${item.cat_no ? `· ${escapeHtml(item.cat_no)}` : ''}
+              </p>
+              ${subDetail ? `<p class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1">${subDetail}</p>` : ''}
+              ${expPill ? `<div class="mt-1">${expPill}</div>` : ''}
+            </div>
+
+            ${photoUrl ? `
+              <button type="button" onclick="openPhotoViewer('${escapeHtml(photoUrl)}', '${escapeHtml(item.name)}')" class="shrink-0 group relative">
+                <img src="${escapeHtml(photoUrl)}" alt="도착 사진" class="w-16 h-16 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs" />
+                <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-slate-900/70 text-[9px] text-white">확대</span>
+              </button>
+            ` : ''}
           </div>
 
           <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
@@ -975,7 +1125,7 @@
     if (items.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" class="py-12 text-center text-slate-400 text-xs">
+          <td colspan="9" class="py-12 text-center text-slate-400 text-xs">
             조건에 맞는 등록 물품이 없습니다. 우측 상단 <strong>[＋ 물품 등록 / 일괄 관리]</strong> 버튼으로 새 품목을 추가해 보세요.
           </td>
         </tr>`;
@@ -993,6 +1143,7 @@
       const expInfo = getExpiryStatus(item.details?.exp_date);
       const checked = selectedTableIds.has(item.id) ? 'checked' : '';
       const subDetail = buildSubDetailText(item);
+      const photoUrl = item.details?.photo_url || '';
 
       let expBadge = `<span class="text-xs text-slate-400">-</span>`;
       if (expInfo.status === 'expired') {
@@ -1003,11 +1154,18 @@
         expBadge = `<span class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(expInfo.label)}</span>`;
       }
 
+      const photoCell = photoUrl
+        ? `<button type="button" onclick="openPhotoViewer('${escapeHtml(photoUrl)}', '${escapeHtml(item.name)}')" class="mx-auto block w-10 h-10 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:ring-2 hover:ring-indigo-500 transition">
+             <img src="${escapeHtml(photoUrl)}" alt="사진" class="w-full h-full object-cover" />
+           </button>`
+        : `<span class="text-[11px] text-slate-300 dark:text-slate-600">-</span>`;
+
       return `
         <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition ${isLow ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''}">
           <td class="py-3 px-3 text-center">
             <input type="checkbox" ${checked} onchange="toggleRowSelection('${item.id}', this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
           </td>
+          <td class="py-3 px-3 text-center">${photoCell}</td>
           <td class="py-3 px-3 whitespace-nowrap">${catBadgeMap[item.category] || escapeHtml(item.category)}</td>
           <td class="py-3 px-3">
             <div class="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
@@ -1080,7 +1238,7 @@
   }
 
   // =========================================================
-  // 6. MULTI-SELECT HELPERS
+  // 7. MULTI-SELECT HELPERS
   // =========================================================
   function toggleRowSelection(id, isChecked) {
     if (isChecked) selectedTableIds.add(id);
@@ -1128,7 +1286,7 @@
   }
 
   // =========================================================
-  // 7. MODAL & MODE SWITCHING
+  // 8. MODAL & MODE SWITCHING
   // =========================================================
   function openRegisterModal(mode = 'single') {
     document.getElementById('registerModal').classList.remove('hidden');
@@ -1181,7 +1339,7 @@
   }
 
   // =========================================================
-  // 8. SINGLE ITEM REGISTER & EDIT
+  // 9. SINGLE ITEM REGISTER & EDIT
   // =========================================================
   function toggleCategoryFields() {
     const cat = document.getElementById('itemCategory').value;
@@ -1217,6 +1375,7 @@
     document.getElementById('conPack').value = '';
     document.getElementById('conNote').value = '';
 
+    clearSelectedPhoto();
     toggleCategoryFields();
   }
 
@@ -1247,6 +1406,14 @@
     document.getElementById('itemMinStock').value = item.min_stock ?? 1;
 
     const d = item.details || {};
+    if (d.photo_url) {
+      document.getElementById('existingPhotoUrl').value = d.photo_url;
+      document.getElementById('photoFileNameLabel').textContent = '기존 첨부 사진 유지됨';
+      document.getElementById('photoPreviewImg').src = d.photo_url;
+      document.getElementById('photoPreviewWrap').classList.remove('hidden');
+      document.getElementById('removePhotoBtn').classList.remove('hidden');
+    }
+
     if (item.category === 'reagent') {
       document.getElementById('reagentLot').value = d.lot_no || '';
       document.getElementById('reagentExp').value = d.exp_date || '';
@@ -1269,68 +1436,88 @@
 
   async function submitSingleItem(e) {
     e.preventDefault();
-    const editId = document.getElementById('editItemId').value;
-    const category = document.getElementById('itemCategory').value;
-    const temp = document.getElementById('itemTemp').value;
-    const subLoc = document.getElementById('itemSubLocation').value.trim();
-    const location = subLoc ? `${temp} ${subLoc}` : temp;
+    const submitBtn = document.getElementById('singleSubmitBtn');
+    const origText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = '저장 중...';
 
-    let details = {};
-    if (category === 'reagent') {
-      details = {
-        lot_no: document.getElementById('reagentLot').value.trim(),
-        exp_date: document.getElementById('reagentExp').value,
-        opened_date: document.getElementById('reagentOpened').value,
-        msds_url: document.getElementById('reagentMsds').value.trim()
+    try {
+      const editId = document.getElementById('editItemId').value;
+      const category = document.getElementById('itemCategory').value;
+      const temp = document.getElementById('itemTemp').value;
+      const subLoc = document.getElementById('itemSubLocation').value.trim();
+      const location = subLoc ? `${temp} ${subLoc}` : temp;
+
+      let photoUrl = document.getElementById('existingPhotoUrl').value || '';
+      if (pendingPhotoFile) {
+        submitBtn.textContent = '사진 업로드 중...';
+        photoUrl = await uploadItemPhoto(pendingPhotoFile);
+      }
+
+      let details = {};
+      if (category === 'reagent') {
+        details = {
+          lot_no: document.getElementById('reagentLot').value.trim(),
+          exp_date: document.getElementById('reagentExp').value,
+          opened_date: document.getElementById('reagentOpened').value,
+          msds_url: document.getElementById('reagentMsds').value.trim()
+        };
+      } else if (category === 'antibody') {
+        details = {
+          target: document.getElementById('abTarget').value.trim(),
+          host: document.getElementById('abHost').value.trim(),
+          dilution: document.getElementById('abDilution').value.trim(),
+          exp_date: document.getElementById('abExp').value
+        };
+      } else if (category === 'consumable') {
+        details = {
+          spec: document.getElementById('conSpec').value.trim(),
+          pack_info: document.getElementById('conPack').value.trim(),
+          note: document.getElementById('conNote').value.trim()
+        };
+      }
+
+      if (photoUrl) details.photo_url = photoUrl;
+
+      const payload = {
+        name: document.getElementById('itemName').value.trim(),
+        category,
+        manufacturer: document.getElementById('itemManufacturer').value.trim(),
+        cat_no: document.getElementById('itemCatNo').value.trim(),
+        location,
+        quantity: Number(document.getElementById('itemQuantity').value),
+        unit: document.getElementById('itemUnit').value.trim(),
+        min_stock: Number(document.getElementById('itemMinStock').value),
+        details,
+        updated_by: getCurrentUser(),
+        updated_at: new Date().toISOString()
       };
-    } else if (category === 'antibody') {
-      details = {
-        target: document.getElementById('abTarget').value.trim(),
-        host: document.getElementById('abHost').value.trim(),
-        dilution: document.getElementById('abDilution').value.trim(),
-        exp_date: document.getElementById('abExp').value
-      };
-    } else if (category === 'consumable') {
-      details = {
-        spec: document.getElementById('conSpec').value.trim(),
-        pack_info: document.getElementById('conPack').value.trim(),
-        note: document.getElementById('conNote').value.trim()
-      };
+
+      if (editId) {
+        const { error } = await db.from('lab_items').update(payload).eq('id', editId);
+        if (error) throw new Error(error.message);
+        await logAction(payload.name, photoUrl ? '정보 및 사진 수정' : '정보 수정');
+        showToast('물품 정보가 수정되었습니다.');
+      } else {
+        const { error } = await db.from('lab_items').insert(payload);
+        if (error) throw new Error(error.message);
+        await logAction(payload.name, `신규 등록 (${payload.quantity} ${payload.unit})`);
+        showToast('새 물품이 등록되었습니다.');
+      }
+
+      resetSingleForm();
+      closeRegisterModal();
+      fetchItems();
+    } catch (err) {
+      showToast('오류: ' + err.message, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
     }
-
-    const payload = {
-      name: document.getElementById('itemName').value.trim(),
-      category,
-      manufacturer: document.getElementById('itemManufacturer').value.trim(),
-      cat_no: document.getElementById('itemCatNo').value.trim(),
-      location,
-      quantity: Number(document.getElementById('itemQuantity').value),
-      unit: document.getElementById('itemUnit').value.trim(),
-      min_stock: Number(document.getElementById('itemMinStock').value),
-      details,
-      updated_by: getCurrentUser(),
-      updated_at: new Date().toISOString()
-    };
-
-    if (editId) {
-      const { error } = await db.from('lab_items').update(payload).eq('id', editId);
-      if (error) return showToast('수정 실패: ' + error.message, true);
-      await logAction(payload.name, '정보 수정');
-      showToast('물품 정보가 수정되었습니다.');
-    } else {
-      const { error } = await db.from('lab_items').insert(payload);
-      if (error) return showToast('등록 실패: ' + error.message, true);
-      await logAction(payload.name, `신규 등록 (${payload.quantity} ${payload.unit})`);
-      showToast('새 물품이 등록되었습니다.');
-    }
-
-    resetSingleForm();
-    closeRegisterModal();
-    fetchItems();
   }
 
   // =========================================================
-  // 9. BULK ADD
+  // 10. BULK ADD
   // =========================================================
   function addBulkRow(preset = {}) {
     const tbody = document.getElementById('bulkAddTbody');
@@ -1462,7 +1649,7 @@
   }
 
   // =========================================================
-  // 10. BULK EDIT
+  // 11. BULK EDIT
   // =========================================================
   function renderBulkEditChecklist() {
     const container = document.getElementById('bulkEditChecklist');
@@ -1573,7 +1760,7 @@
   }
 
   // =========================================================
-  // 11. HISTORY LOGS MODAL
+  // 12. HISTORY LOGS MODAL
   // =========================================================
   async function openLogsModal() {
     document.getElementById('logsModal').classList.remove('hidden');
@@ -1617,7 +1804,7 @@
   }
 
   // =========================================================
-  // 12. INITIALIZE
+  // 13. INITIALIZE
   // =========================================================
   fetchItems();
   initRealtime();
