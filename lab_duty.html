@@ -95,7 +95,7 @@
         <div>
           <h2 class="text-base font-bold text-slate-900">다가오는 주간 일정표</h2>
           <p class="text-xs text-slate-500">
-            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 휴회 없이 격주 진행됩니다.
+            저널 미팅 · 랩미팅 커피는 수요일 미팅 기준(공휴일·휴회 시 다음 주로 이월), tip 오토클레이브는 완료 버튼을 누를 때까지 현재 당번이 유지됩니다.
           </p>
         </div>
         <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
@@ -217,14 +217,13 @@
       room: "default_lab_room"
     };
 
-    // 커피 당번 한 주 이월 반영: 2026-12-16(수) 주간이 '효열'이 되도록 기준 설정
+    // 지난주 시은 완료 -> 이번주(12/16) 현재 당번은 '예지' (완료 버튼 누르기 전까지 계속 유지)
     const DEFAULT_CONFIG = {
       journalAnchorDate: "2026-12-16",
       journalAnchorAssignee: "병화",
       coffeeAnchorDate: "2026-12-16",
       coffeeAnchorAssignee: "효열",
-      autoclaveAnchorDate: "2026-12-09",
-      autoclaveAnchorAssignee: "시은",
+      autoclaveCurrentAssignee: "예지",
       autoclaveCompletedCount: 0,
       skipHolidays: true,
       manualSkipMondays: [],
@@ -232,7 +231,7 @@
     };
 
     const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
-    const STORAGE_CONFIG_KEY = "lab_duty_config_v3";
+    const STORAGE_CONFIG_KEY = "lab_duty_config_v4";
     const STORAGE_DB_KEY = "lab_duty_db_v2";
 
     function safeGet(key, fallback = null) {
@@ -379,12 +378,19 @@
       return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
     }
 
-    function computeScheduleForRange(startMonday, countWeeks) {
+    // 현재 오토클레이브 당번(완료 버튼 누르기 전까지 고정 유지) 계산
+    function getActiveAutoclaveIndex() {
+      let baseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveCurrentAssignee || "예지");
+      if (baseIdx < 0) baseIdx = 4; // 예지
+      const completedOffset = Number(state.config.autoclaveCompletedCount || 0);
+      return (((baseIdx + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length;
+    }
+
+    function computeScheduleForRange(startMonday, countWeeks, realCurrentMonday) {
       const rows = [];
       let journalTurnCount = 0;
       let coffeeTurnCount = 0;
 
-      // 커피 당번이 2026-12-14 주간(12/16 미팅)부터 '효열'이 되도록 시뮬레이션 시작 주간 설정
       const simStart = getMondayOf(parseYMD(state.config.coffeeAnchorDate || "2026-12-16"));
       const totalSimWeeks = Math.max(
         countWeeks + Math.round((startMonday - simStart) / (7 * 86400000)) + 2,
@@ -397,11 +403,7 @@
       let coffeeIdx = COFFEE_9.indexOf(state.config.coffeeAnchorAssignee);
       if (coffeeIdx < 0) coffeeIdx = 1; // 효열
 
-      let autoBaseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveAnchorAssignee);
-      if (autoBaseIdx < 0) autoBaseIdx = 3;
-
-      const autoAnchorMonday = getMondayOf(parseYMD(state.config.autoclaveAnchorDate || "2026-12-09"));
-      const completedOffset = Number(state.config.autoclaveCompletedCount || 0);
+      const activeAutoIdx = getActiveAutoclaveIndex();
 
       for (let i = 0; i < totalSimWeeks; i++) {
         const mon = addDays(simStart, i * 7);
@@ -436,12 +438,16 @@
           coffeeTurnCount += 1;
         }
 
-        const weekDiffFromAutoAnchor = Math.round((mon - autoAnchorMonday) / (7 * 86400000));
-        const isAutoclaveWeek = ((weekDiffFromAutoAnchor % 2) + 2) % 2 === 0;
-        const biweeklyStep = Math.floor(weekDiffFromAutoAnchor / 2);
-        const autoclaveAssignee = isAutoclaveWeek
-          ? AUTOCLAVE_9[(((autoBaseIdx + biweeklyStep + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length]
-          : null;
+        // 오토클레이브: 이번 주(realCurrentMonday)는 완료 버튼 누를 때까지 현재 당번 고정 유지,
+        // 이후 2주 간격으로 다음 순번 예정 표시
+        const weeksFromNow = Math.round((mon - realCurrentMonday) / (7 * 86400000));
+        let isAutoclaveWeek = false;
+        let autoclaveAssignee = null;
+        if (weeksFromNow >= 0 && weeksFromNow % 2 === 0) {
+          isAutoclaveWeek = true;
+          const step = Math.floor(weeksFromNow / 2);
+          autoclaveAssignee = AUTOCLAVE_9[(activeAutoIdx + step) % AUTOCLAVE_9.length];
+        }
 
         if (mon >= startMonday && rows.length < countWeeks) {
           rows.push({
@@ -474,10 +480,10 @@
       updateWeekToggleButtons();
       renderWeekHeader(viewedMonday);
 
-      const currentWeekRows = computeScheduleForRange(currentMonday, Math.max(state.spanWeeks, 28));
+      const currentWeekRows = computeScheduleForRange(currentMonday, Math.max(state.spanWeeks, 28), currentMonday);
       const viewedRow = state.weekOffset === 0
         ? currentWeekRows[0]
-        : computeScheduleForRange(viewedMonday, 1)[0];
+        : computeScheduleForRange(viewedMonday, 1, currentMonday)[0];
 
       renderPersonalBanner(currentMonday, currentWeekRows);
       renderWeeklyCards(viewedRow);
@@ -535,7 +541,9 @@
       const user = state.selectedUser;
       const isMyJournal = user && row.journalAssignee === user;
       const isMyCoffee = user && row.coffeeAssignee === user;
-      const isMyAuto = user && row.autoclaveAssignee === user;
+      const currentAutoAssignee = AUTOCLAVE_9[getActiveAutoclaveIndex()];
+      const displayedAutoAssignee = state.weekOffset === 0 ? currentAutoAssignee : row.autoclaveAssignee;
+      const isMyAuto = user && displayedAutoAssignee === user;
 
       const journalBody = row.skipped
         ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
@@ -568,14 +576,14 @@
           </div>
         `;
 
-      const autoBody = row.isAutoclaveWeek
+      const autoBody = (state.weekOffset === 0 || row.isAutoclaveWeek)
         ? `
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
+            <span class="text-2xl font-extrabold text-emerald-950">${displayedAutoAssignee}</span>
             ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5">
-            격주 진행 · 휴회 주간에도 정상 순환
+            ${state.weekOffset === 0 ? "완료 버튼을 누르기 전까지 현재 당번으로 유지됩니다." : "격주 예정 순번 (현재 당번 완료 시 순차 이동)"}
           </div>
           <div class="mt-3 flex items-center gap-2 flex-wrap">
             <button id="btn-complete-autoclave" type="button"
@@ -591,8 +599,8 @@
           </div>
         `
         : `
-          <div class="text-sm font-bold text-slate-500">해당 주 오토클레이브 휴식 주간</div>
-          <div class="text-xs text-slate-400 mt-1">격주 순환(2주마다 돌아옵니다)</div>
+          <div class="text-sm font-bold text-slate-500">다음 주 오토클레이브 휴식 주간</div>
+          <div class="text-xs text-slate-400 mt-1">현재 당번(${currentAutoAssignee}) 완료 후 다음 순번: <strong>${AUTOCLAVE_9[(getActiveAutoclaveIndex() + 1) % AUTOCLAVE_9.length]}</strong></div>
         `;
 
       document.getElementById("weekly-cards").innerHTML = `
@@ -639,10 +647,11 @@
       }
 
       const thisWeekRow = rows.find((r) => toYMD(r.monday) === toYMD(currentMonday));
+      const currentAutoAssignee = AUTOCLAVE_9[getActiveAutoclaveIndex()];
       const nowDuties = [];
       if (thisWeekRow?.journalAssignee === user) nowDuties.push("📚 저널 미팅");
       if (thisWeekRow?.coffeeAssignee === user) nowDuties.push("☕ 랩미팅 커피");
-      if (thisWeekRow?.autoclaveAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
+      if (currentAutoAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
 
       const nextJournal = rows.find((r) => r.journalAssignee === user);
       const nextCoffee = rows.find((r) => r.coffeeAssignee === user);
@@ -653,6 +662,10 @@
         const dt = useMeetingDate ? item.meetingDate : item.monday;
         return `${formatShortDate(dt)} (${getDdayLabel(dt)})`;
       };
+
+      const autoLabel = currentAutoAssignee === user
+        ? "진행 중 (완료 전)"
+        : fmtNext(nextAuto, false);
 
       banner.innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -666,7 +679,7 @@
             <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
               <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
               <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
-              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
+              <span>🧪 다음 오토클레이브: <strong>${autoLabel}</strong></span>
             </div>
           </div>
         </div>
@@ -718,6 +731,7 @@
 
     function renderRotationOverview(currentRow) {
       const box = document.getElementById("rotation-overview");
+      const activeAutoName = AUTOCLAVE_9[getActiveAutoclaveIndex()];
       const makeChips = (list, activeName, activeCls) => list.map((name) => {
         const isNow = activeName === name;
         return `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isNow ? activeCls : "bg-slate-100 text-slate-700"}">${name}</span>`;
@@ -733,8 +747,8 @@
           <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
         </div>
         <div class="p-4 rounded-xl border border-slate-200 space-y-2">
-          <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (격주 · 완료 시 자동 다음 순번)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, currentRow?.autoclaveAssignee, "bg-emerald-600 text-white")}</div>
+          <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (완료 시 자동 다음 순번)</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(AUTOCLAVE_9, activeAutoName, "bg-emerald-600 text-white")}</div>
         </div>
       `;
     }
