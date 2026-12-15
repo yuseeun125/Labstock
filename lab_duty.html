@@ -182,11 +182,11 @@
     </div>
   </div>
 
-  <!-- 모달 2: 당번 1회성 교체 ("누구랑 바꿨나요?") -->
+  <!-- 모달 2: 당번 1회성 맞교환 ("누구랑 바꿨나요?") -->
   <div id="modal-swap" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="swap-modal-title" class="text-base font-bold text-slate-900">🔄 이번만 당번 변경</h3>
+        <h3 id="swap-modal-title" class="text-base font-bold text-slate-900">🔄 이번만 당번 맞교환</h3>
         <button type="button" data-close-modal="modal-swap" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
       <div id="swap-current-info" class="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2.5 rounded-lg"></div>
@@ -198,13 +198,13 @@
           class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">
         </select>
         <p class="text-[11px] text-slate-500">
-          이번 주에만 1회성으로 반영되며, 다음 주 순번에는 영향을 주지 않습니다.
+          선택한 사람과 이번 당번이 서로 맞교환되며, 다가오는 상대의 첫 번째 예정 차례에 원래 당번이 대신 들어갑니다.
         </p>
       </div>
       <div class="flex items-center justify-between pt-2">
         <button id="btn-reset-swap" type="button"
           class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-          원래 당번으로 복구
+          맞교환 취소 (원복)
         </button>
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="modal-swap"
@@ -213,7 +213,7 @@
           </button>
           <button id="btn-save-swap" type="button"
             class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
-            변경 적용
+            서로 맞교환
           </button>
         </div>
       </div>
@@ -307,7 +307,8 @@
       skipHolidays: true,
       manualSkipMondays: [],
       meetingOverrides: {},
-      oneTimeSwaps: {},
+      // 서로 맞교환 규칙 목록: [{ id, mondayStr, dutyType, personA, personB, partnerUsed: false }]
+      oneTimeSwaps: [],
       // 저널 딜레이 맵: { "YYYY-MM-DD": "1week" | "next_session" }
       journalDelays: {}
     };
@@ -374,13 +375,13 @@
 
     let state = {
       selectedUser: safeGet(STORAGE_USER_KEY, ""),
-      weekOffset: 0, // 0 = 이번 주, 1 = 다음 주
+      weekOffset: 0,
       spanWeeks: 10,
       config: loadInitialConfig(),
       db: loadInitialDb(),
       pollTimer: null,
       swapContext: null,
-      delayContext: null // { mondayStr, assignee }
+      delayContext: null
     };
 
     function loadInitialConfig() {
@@ -389,11 +390,12 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.schemaVersion === CONFIG_SCHEMA_VERSION) {
-            return { ...DEFAULT_CONFIG, ...parsed };
+            const normalizedSwaps = Array.isArray(parsed.oneTimeSwaps) ? parsed.oneTimeSwaps : [];
+            return { ...DEFAULT_CONFIG, ...parsed, oneTimeSwaps: normalizedSwaps };
           }
         }
       } catch {}
-      return { ...DEFAULT_CONFIG };
+      return { ...DEFAULT_CONFIG, oneTimeSwaps: [] };
     }
 
     function loadInitialDb() {
@@ -466,8 +468,40 @@
       return (((baseIdx + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length;
     }
 
+    // 한 항목(journal / coffee / autoclave)의 원래 순번 배열에 1회성 맞교환(personA <-> personB) 적용
+    function applyMutualSwapsToItem(rawItems, dutyType, swapsList) {
+      const itemSwaps = (swapsList || []).filter((s) => s.dutyType === dutyType && s.personA && s.personB && s.personA !== s.personB);
+      const result = rawItems.map((it) => ({
+        ...it,
+        assignee: it.original,
+        swapped: false,
+        swapNote: ""
+      }));
+
+      for (const sw of itemSwaps) {
+        const originIdx = result.findIndex((r) => r.mondayStr === sw.mondayStr && r.original === sw.personA);
+        if (originIdx < 0) continue;
+
+        // 1) 원래 당번(personA) 자리에 상대(personB) 배치
+        result[originIdx].assignee = sw.personB;
+        result[originIdx].swapped = true;
+        result[originIdx].swapNote = `맞교환(원래 ${sw.personA})`;
+
+        // 2) 이후 첫 번째 상대(personB) 차례에 원래 당번(personA) 배치
+        for (let j = originIdx + 1; j < result.length; j++) {
+          if (result[j].original === sw.personB && !result[j].swapped) {
+            result[j].assignee = sw.personA;
+            result[j].swapped = true;
+            result[j].swapNote = `맞교환(원래 ${sw.personB})`;
+            break;
+          }
+        }
+      }
+
+      return result;
+    }
+
     function computeScheduleForRange(startMonday, countWeeks, realCurrentMonday) {
-      const rows = [];
       let journalTurnCount = 0;
       let coffeeTurnCount = 0;
 
@@ -487,15 +521,13 @@
       const autoStartMonday = getMondayOf(parseYMD(state.config.autoclaveStartDate || "2026-12-23"));
       const effectiveAutoAnchorMonday = realCurrentMonday > autoStartMonday ? realCurrentMonday : autoStartMonday;
 
-      const allSwaps = state.config.oneTimeSwaps || {};
       const journalDelays = state.config.journalDelays || {};
-      // "1week" 딜레이로 밀려 들어온 다음 주 주간 목록
       const pushedInWeeks = new Set();
+      const baseRows = [];
 
       for (let i = 0; i < totalSimWeeks; i++) {
         const mon = addDays(simStart, i * 7);
         const monStr = toYMD(mon);
-        const weekSwaps = allSwaps[monStr] || {};
         const meetingInfo = getWeekMeetingDate(mon);
         const skipInfo = meetingInfo.overridden
           ? { skipped: false, reason: "" }
@@ -504,7 +536,7 @@
         const baseJournalScheduled = isJournalScheduledForWeek(mon);
         const isPushedIn = pushedInWeeks.has(monStr);
         const journalScheduled = baseJournalScheduled || isPushedIn;
-        const delayMode = journalDelays[monStr] || null; // "1week" | "next_session" | null
+        const delayMode = journalDelays[monStr] || null;
 
         let journalOriginal = null;
         let journalJoinedNew = false;
@@ -533,21 +565,11 @@
           }
         }
 
-        const journalSwappedTo = journalOriginal && weekSwaps.journal && weekSwaps.journal !== journalOriginal
-          ? weekSwaps.journal
-          : null;
-        const journalAssignee = journalSwappedTo || journalOriginal;
-
         let coffeeOriginal = null;
         if (!skipInfo.skipped) {
           coffeeOriginal = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
           coffeeTurnCount += 1;
         }
-
-        const coffeeSwappedTo = coffeeOriginal && weekSwaps.coffee && weekSwaps.coffee !== coffeeOriginal
-          ? weekSwaps.coffee
-          : null;
-        const coffeeAssignee = coffeeSwappedTo || coffeeOriginal;
 
         const weeksFromAnchor = Math.round((mon - effectiveAutoAnchorMonday) / (7 * 86400000));
         let isAutoclaveWeek = false;
@@ -558,40 +580,57 @@
           autoclaveOriginal = AUTOCLAVE_9[(activeAutoIdx + step) % AUTOCLAVE_9.length];
         }
 
-        const autoclaveSwappedTo = autoclaveOriginal && weekSwaps.autoclave && weekSwaps.autoclave !== autoclaveOriginal
-          ? weekSwaps.autoclave
-          : null;
-        const autoclaveAssignee = autoclaveSwappedTo || autoclaveOriginal;
-
-        if (mon >= startMonday && rows.length < countWeeks) {
-          rows.push({
-            monday: mon,
-            mondayStr: monStr,
-            meetingDate: meetingInfo.date,
-            overridden: meetingInfo.overridden,
-            overrideReason: meetingInfo.reason,
-            skipped: skipInfo.skipped,
-            skipReason: skipInfo.reason,
-            journalScheduled,
-            journalDelayed: Boolean(delayMode),
-            journalDelayedReason,
-            journalPushedIn: isPushedIn && !baseJournalScheduled,
-            journalOriginal,
-            journalAssignee,
-            journalSwapped: Boolean(journalSwappedTo),
-            journalJoinedNew,
-            coffeeOriginal,
-            coffeeAssignee,
-            coffeeSwapped: Boolean(coffeeSwappedTo),
-            isAutoclaveWeek,
-            autoclaveOriginal,
-            autoclaveAssignee,
-            autoclaveSwapped: Boolean(autoclaveSwappedTo)
-          });
-        }
+        baseRows.push({
+          monday: mon,
+          mondayStr: monStr,
+          meetingDate: meetingInfo.date,
+          overridden: meetingInfo.overridden,
+          overrideReason: meetingInfo.reason,
+          skipped: skipInfo.skipped,
+          skipReason: skipInfo.reason,
+          journalScheduled,
+          journalDelayed: Boolean(delayMode),
+          journalDelayedReason,
+          journalPushedIn: isPushedIn && !baseJournalScheduled,
+          journalOriginal,
+          journalJoinedNew,
+          coffeeOriginal,
+          isAutoclaveWeek,
+          autoclaveOriginal
+        });
       }
 
-      return rows;
+      const swapsList = Array.isArray(state.config.oneTimeSwaps) ? state.config.oneTimeSwaps : [];
+      const journalApplied = applyMutualSwapsToItem(
+        baseRows.map((r) => ({ mondayStr: r.mondayStr, original: r.journalOriginal })),
+        "journal",
+        swapsList
+      );
+      const coffeeApplied = applyMutualSwapsToItem(
+        baseRows.map((r) => ({ mondayStr: r.mondayStr, original: r.coffeeOriginal })),
+        "coffee",
+        swapsList
+      );
+      const autoApplied = applyMutualSwapsToItem(
+        baseRows.map((r) => ({ mondayStr: r.mondayStr, original: r.autoclaveOriginal })),
+        "autoclave",
+        swapsList
+      );
+
+      const merged = baseRows.map((r, idx) => ({
+        ...r,
+        journalAssignee: journalApplied[idx].assignee,
+        journalSwapped: journalApplied[idx].swapped,
+        journalSwapNote: journalApplied[idx].swapNote,
+        coffeeAssignee: coffeeApplied[idx].assignee,
+        coffeeSwapped: coffeeApplied[idx].swapped,
+        coffeeSwapNote: coffeeApplied[idx].swapNote,
+        autoclaveAssignee: autoApplied[idx].assignee,
+        autoclaveSwapped: autoApplied[idx].swapped,
+        autoclaveSwapNote: autoApplied[idx].swapNote
+      }));
+
+      return merged.filter((r) => r.monday >= startMonday).slice(0, countWeeks);
     }
 
     function renderAll() {
@@ -677,6 +716,11 @@
           ? row.coffeeAssignee
           : row.autoclaveAssignee;
 
+      const swapsList = Array.isArray(state.config.oneTimeSwaps) ? state.config.oneTimeSwaps : [];
+      const existingSwap = swapsList.find(
+        (s) => s.mondayStr === row.mondayStr && s.dutyType === dutyType && s.personA === originalAssignee
+      );
+
       state.swapContext = {
         mondayStr: row.mondayStr,
         dutyType,
@@ -684,16 +728,17 @@
         currentAssignee
       };
 
-      document.getElementById("swap-modal-title").textContent = `🔄 ${dutyTitles[dutyType]} 이번만 변경`;
+      document.getElementById("swap-modal-title").textContent = `🔄 ${dutyTitles[dutyType]} 이번만 맞교환`;
       document.getElementById("swap-current-info").innerHTML =
         `원래 당번: <strong>${originalAssignee}</strong>` +
-        (currentAssignee !== originalAssignee ? ` → 현재 1회 변경됨: <strong class="text-indigo-700">${currentAssignee}</strong>` : "");
+        (existingSwap
+          ? ` ↔ 현재 맞교환 중: <strong class="text-indigo-700">${existingSwap.personB}</strong>`
+          : "");
 
       const select = document.getElementById("swap-member-select");
-      select.innerHTML = ALL_MEMBERS.map((m) => {
-        const selected = m === currentAssignee ? "selected" : "";
-        const tag = m === originalAssignee ? " (원래 당번)" : "";
-        return `<option value="${m}" ${selected}>${m}${tag}</option>`;
+      select.innerHTML = ALL_MEMBERS.filter((m) => m !== originalAssignee).map((m) => {
+        const selected = existingSwap?.personB === m ? "selected" : "";
+        return `<option value="${m}" ${selected}>${originalAssignee} ↔ ${m}</option>`;
       }).join("");
 
       openModal("modal-swap");
@@ -735,8 +780,8 @@
             : `
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+                ${row.journalSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">${row.journalSwapNote}</span>` : ""}
                 ${row.journalPushedIn ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">딜레이 반영</span>` : ""}
-                ${row.journalSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.journalOriginal})</span>` : ""}
                 ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
                 ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
               </div>
@@ -762,7 +807,7 @@
         : `
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
-            ${row.coffeeSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.coffeeOriginal})</span>` : ""}
+            ${row.coffeeSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">${row.coffeeSwapNote}</span>` : ""}
             ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
@@ -782,7 +827,7 @@
         ? `
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
-            ${row.autoclaveSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.autoclaveOriginal})</span>` : ""}
+            ${row.autoclaveSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">${row.autoclaveSwapNote}</span>` : ""}
             ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5">
@@ -920,14 +965,14 @@
             ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">딜레이 이월</span>`
             : !r.journalScheduled
               ? `<span class="text-xs text-slate-400">-</span>`
-              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalPushedIn ? " (딜레이)" : ""}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (1회변경)" : ""}</span>`;
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalPushedIn ? " (딜레이)" : ""}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (맞교환)" : ""}</span>`;
 
         const coffeeCell = r.skipped
           ? `<span class="text-xs text-slate-400">이월</span>`
-          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}${r.coffeeSwapped ? " (1회변경)" : ""}</span>`;
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}${r.coffeeSwapped ? " (맞교환)" : ""}</span>`;
 
         const autoCell = r.isAutoclaveWeek
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}${r.autoclaveSwapped ? " (1회변경)" : ""}</span>`
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}${r.autoclaveSwapped ? " (맞교환)" : ""}</span>`
           : `<span class="text-xs text-slate-400">휴식</span>`;
 
         return `
@@ -1028,7 +1073,8 @@
         if (Array.isArray(data) && data.length > 0 && data[0].config && Object.keys(data[0].config).length > 0) {
           const remoteCfg = data[0].config;
           if (remoteCfg.schemaVersion === CONFIG_SCHEMA_VERSION) {
-            state.config = { ...DEFAULT_CONFIG, ...remoteCfg };
+            const normalizedSwaps = Array.isArray(remoteCfg.oneTimeSwaps) ? remoteCfg.oneTimeSwaps : [];
+            state.config = { ...DEFAULT_CONFIG, ...remoteCfg, oneTimeSwaps: normalizedSwaps };
             safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
             renderAll();
           } else {
@@ -1164,50 +1210,41 @@
         renderAll();
       });
 
-      // 1회성 당번 교체 모달
+      // 1회성 당번 맞교환 모달
       document.getElementById("btn-save-swap").addEventListener("click", async () => {
         const ctx = state.swapContext;
         if (!ctx) return;
-        const chosen = document.getElementById("swap-member-select").value;
-        const nextSwaps = { ...(state.config.oneTimeSwaps || {}) };
-        const weekEntry = { ...(nextSwaps[ctx.mondayStr] || {}) };
-
-        if (!chosen || chosen === ctx.originalAssignee) {
-          delete weekEntry[ctx.dutyType];
-        } else {
-          weekEntry[ctx.dutyType] = chosen;
-        }
-
-        if (Object.keys(weekEntry).length === 0) {
-          delete nextSwaps[ctx.mondayStr];
-        } else {
-          nextSwaps[ctx.mondayStr] = weekEntry;
-        }
-
-        state.config.oneTimeSwaps = nextSwaps;
-        closeModal("modal-swap");
-        await persistConfig(
-          chosen === ctx.originalAssignee
-            ? "원래 당번으로 복구했습니다."
-            : `${chosen}님으로 1회성 변경되었습니다.`
+        const partner = document.getElementById("swap-member-select").value;
+        const currentList = Array.isArray(state.config.oneTimeSwaps) ? [...state.config.oneTimeSwaps] : [];
+        const filtered = currentList.filter(
+          (s) => !(s.mondayStr === ctx.mondayStr && s.dutyType === ctx.dutyType && s.personA === ctx.originalAssignee)
         );
+
+        if (partner && partner !== ctx.originalAssignee) {
+          filtered.push({
+            id: `${ctx.mondayStr}_${ctx.dutyType}_${ctx.originalAssignee}_${Date.now()}`,
+            mondayStr: ctx.mondayStr,
+            dutyType: ctx.dutyType,
+            personA: ctx.originalAssignee,
+            personB: partner
+          });
+        }
+
+        state.config.oneTimeSwaps = filtered;
+        closeModal("modal-swap");
+        await persistConfig(`${ctx.originalAssignee} ↔ ${partner} 당번이 서로 맞교환되었습니다.`);
         renderAll();
       });
 
       document.getElementById("btn-reset-swap").addEventListener("click", async () => {
         const ctx = state.swapContext;
         if (!ctx) return;
-        const nextSwaps = { ...(state.config.oneTimeSwaps || {}) };
-        const weekEntry = { ...(nextSwaps[ctx.mondayStr] || {}) };
-        delete weekEntry[ctx.dutyType];
-        if (Object.keys(weekEntry).length === 0) {
-          delete nextSwaps[ctx.mondayStr];
-        } else {
-          nextSwaps[ctx.mondayStr] = weekEntry;
-        }
-        state.config.oneTimeSwaps = nextSwaps;
+        const currentList = Array.isArray(state.config.oneTimeSwaps) ? [...state.config.oneTimeSwaps] : [];
+        state.config.oneTimeSwaps = currentList.filter(
+          (s) => !(s.mondayStr === ctx.mondayStr && s.dutyType === ctx.dutyType && s.personA === ctx.originalAssignee)
+        );
         closeModal("modal-swap");
-        await persistConfig("원래 당번으로 복구했습니다.");
+        await persistConfig("맞교환을 취소하고 원래 순번으로 복구했습니다.");
         renderAll();
       });
 
