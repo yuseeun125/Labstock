@@ -220,6 +220,44 @@
     </div>
   </div>
 
+  <!-- 모달 3: 저널 미팅 딜레이 (1주 / 다음 회차 선택) -->
+  <div id="modal-journal-delay" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">⏭️ 저널 미팅 딜레이</h3>
+        <button type="button" data-close-modal="modal-journal-delay" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="delay-current-info" class="text-xs font-semibold text-indigo-800 bg-indigo-50 px-3 py-2.5 rounded-lg"></div>
+      <p class="text-xs font-bold text-slate-800">어느 일정으로 미룰까요?</p>
+      <div class="space-y-2.5">
+        <button id="btn-delay-1week" type="button"
+          class="w-full text-left p-3.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50/70 transition cursor-pointer space-y-1">
+          <div class="text-sm font-extrabold text-indigo-900">1주 뒤 (다음 주)로 미루기</div>
+          <div class="text-xs text-slate-600">
+            이번 주 저널을 쉬고 <strong>다음 주 수요일</strong>에 현재 담당자가 진행합니다. 이후 원래 2·4주 일정은 그대로 이어집니다.
+          </div>
+        </button>
+        <button id="btn-delay-next-session" type="button"
+          class="w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition cursor-pointer space-y-1">
+          <div class="text-sm font-extrabold text-slate-900">다음 회차 (2·4주 수요일)로 미루기</div>
+          <div class="text-xs text-slate-600">
+            이번 회차를 건너뛰고 <strong>다음 정식 저널 주간(2·4번째 주)</strong>에 현재 담당자가 진행하며, 뒤 순번도 함께 밀립니다.
+          </div>
+        </button>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-delay" type="button"
+          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          딜레이 취소 (원래 일정)
+        </button>
+        <button type="button" data-close-modal="modal-journal-delay"
+          class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 메시지 -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
@@ -257,7 +295,6 @@
 
     const CONFIG_SCHEMA_VERSION = 2;
 
-    // 12/16(수) 주간: 저널=병화, 커피=효열, 오토클레이브=휴식 (다음주 12/21 주간부터 예지 시작)
     const DEFAULT_CONFIG = {
       schemaVersion: CONFIG_SCHEMA_VERSION,
       journalAnchorDate: "2026-12-16",
@@ -270,8 +307,9 @@
       skipHolidays: true,
       manualSkipMondays: [],
       meetingOverrides: {},
-      // 1회성 당번 교체 맵: { "YYYY-MM-DD": { journal: "이름", coffee: "이름", autoclave: "이름" } }
-      oneTimeSwaps: {}
+      oneTimeSwaps: {},
+      // 저널 딜레이 맵: { "YYYY-MM-DD": "1week" | "next_session" }
+      journalDelays: {}
     };
 
     const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
@@ -341,7 +379,8 @@
       config: loadInitialConfig(),
       db: loadInitialDb(),
       pollTimer: null,
-      swapContext: null // { mondayStr, dutyType, originalAssignee, currentAssignee }
+      swapContext: null,
+      delayContext: null // { mondayStr, assignee }
     };
 
     function loadInitialConfig() {
@@ -449,6 +488,9 @@
       const effectiveAutoAnchorMonday = realCurrentMonday > autoStartMonday ? realCurrentMonday : autoStartMonday;
 
       const allSwaps = state.config.oneTimeSwaps || {};
+      const journalDelays = state.config.journalDelays || {};
+      // "1week" 딜레이로 밀려 들어온 다음 주 주간 목록
+      const pushedInWeeks = new Set();
 
       for (let i = 0; i < totalSimWeeks; i++) {
         const mon = addDays(simStart, i * 7);
@@ -459,23 +501,36 @@
           ? { skipped: false, reason: "" }
           : isMeetingDaySkipped(meetingInfo.date, monStr);
 
-        const journalScheduled = isJournalScheduledForWeek(mon);
+        const baseJournalScheduled = isJournalScheduledForWeek(mon);
+        const isPushedIn = pushedInWeeks.has(monStr);
+        const journalScheduled = baseJournalScheduled || isPushedIn;
+        const delayMode = journalDelays[monStr] || null; // "1week" | "next_session" | null
+
         let journalOriginal = null;
         let journalJoinedNew = false;
+        let journalDelayedReason = "";
 
         if (journalScheduled && !skipInfo.skipped) {
-          const seqBeforeJoin = 11;
-          if (journalTurnCount < seqBeforeJoin) {
-            const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
-            journalOriginal = JOURNAL_BASE_9[idx];
+          if (delayMode === "1week") {
+            const nextMonStr = toYMD(addDays(mon, 7));
+            pushedInWeeks.add(nextMonStr);
+            journalDelayedReason = "1주 뒤(다음 주)로 딜레이";
+          } else if (delayMode === "next_session") {
+            journalDelayedReason = "다음 회차(2·4주)로 딜레이";
           } else {
-            const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
-            journalOriginal = JOURNAL_EXTENDED_11[afterIdx];
-            if (journalOriginal === "서영" || journalOriginal === "종윤") {
-              journalJoinedNew = true;
+            const seqBeforeJoin = 11;
+            if (journalTurnCount < seqBeforeJoin) {
+              const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
+              journalOriginal = JOURNAL_BASE_9[idx];
+            } else {
+              const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
+              journalOriginal = JOURNAL_EXTENDED_11[afterIdx];
+              if (journalOriginal === "서영" || journalOriginal === "종윤") {
+                journalJoinedNew = true;
+              }
             }
+            journalTurnCount += 1;
           }
-          journalTurnCount += 1;
         }
 
         const journalSwappedTo = journalOriginal && weekSwaps.journal && weekSwaps.journal !== journalOriginal
@@ -518,6 +573,9 @@
             skipped: skipInfo.skipped,
             skipReason: skipInfo.reason,
             journalScheduled,
+            journalDelayed: Boolean(delayMode),
+            journalDelayedReason,
+            journalPushedIn: isPushedIn && !baseJournalScheduled,
             journalOriginal,
             journalAssignee,
             journalSwapped: Boolean(journalSwappedTo),
@@ -641,6 +699,17 @@
       openModal("modal-swap");
     }
 
+    function openJournalDelayModal(row) {
+      state.delayContext = {
+        mondayStr: row.mondayStr,
+        assignee: row.journalAssignee
+      };
+      document.getElementById("delay-current-info").innerHTML =
+        `대상 주간: <strong>${formatWeekRange(row.monday)}</strong>` +
+        (row.journalAssignee ? ` · 현재 담당자: <strong>${row.journalAssignee}</strong>` : ` · 상태: <strong>${row.journalDelayedReason}</strong>`);
+      openModal("modal-journal-delay");
+    }
+
     function renderWeeklyCards(row) {
       const user = state.selectedUser;
       const isMyJournal = user && row.journalAssignee === user;
@@ -650,27 +719,43 @@
 
       const journalBody = row.skipped
         ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
-        : !row.journalScheduled
-          ? `<div class="text-sm font-bold text-slate-500">해당 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
-          : `
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
-              ${row.journalSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.journalOriginal})</span>` : ""}
-              ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
-              ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
-            </div>
-            <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
-              예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
-              (${getDdayLabel(row.meetingDate)})
-              ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
-            </div>
+        : row.journalDelayed
+          ? `
+            <div class="text-sm font-bold text-amber-700">${row.journalDelayedReason}</div>
+            <div class="text-xs text-slate-500 mt-1">이번 주 저널 미팅은 쉬고 미뤄진 주간으로 이월되었습니다.</div>
             <div class="mt-3">
-              <button id="btn-swap-journal" type="button"
-                class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer">
-                🔄 이번만 변경
+              <button id="btn-delay-journal" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                ⏭️ 딜레이 변경/취소
               </button>
             </div>
-          `;
+          `
+          : !row.journalScheduled
+            ? `<div class="text-sm font-bold text-slate-500">해당 주 저널 미팅 없음</div><div class="text-xs text-slate-400 mt-1">12/16·30 후 2·4주 수요일 진행</div>`
+            : `
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+                ${row.journalPushedIn ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">딜레이 반영</span>` : ""}
+                ${row.journalSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.journalOriginal})</span>` : ""}
+                ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
+                ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
+              </div>
+              <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
+                예정일: <span class="font-bold text-slate-800">${formatShortDate(row.meetingDate)}</span>
+                (${getDdayLabel(row.meetingDate)})
+                ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
+              </div>
+              <div class="mt-3 flex items-center gap-2 flex-wrap">
+                <button id="btn-swap-journal" type="button"
+                  class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer">
+                  🔄 이번만 변경
+                </button>
+                <button id="btn-delay-journal" type="button"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                  ⏭️ 딜레이
+                </button>
+              </div>
+            `;
 
       const coffeeBody = row.skipped
         ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 주로 순번이 이월됩니다.</div>`
@@ -742,6 +827,9 @@
 
       const btnSwapJ = document.getElementById("btn-swap-journal");
       if (btnSwapJ) btnSwapJ.addEventListener("click", () => openSwapModal("journal", row));
+
+      const btnDelayJ = document.getElementById("btn-delay-journal");
+      if (btnDelayJ) btnDelayJ.addEventListener("click", () => openJournalDelayModal(row));
 
       const btnSwapC = document.getElementById("btn-swap-coffee");
       if (btnSwapC) btnSwapC.addEventListener("click", () => openSwapModal("coffee", row));
@@ -828,9 +916,11 @@
 
         const journalCell = r.skipped
           ? `<span class="text-xs text-slate-400">이월</span>`
-          : !r.journalScheduled
-            ? `<span class="text-xs text-slate-400">-</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (1회변경)" : ""}</span>`;
+          : r.journalDelayed
+            ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">딜레이 이월</span>`
+            : !r.journalScheduled
+              ? `<span class="text-xs text-slate-400">-</span>`
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalPushedIn ? " (딜레이)" : ""}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (1회변경)" : ""}</span>`;
 
         const coffeeCell = r.skipped
           ? `<span class="text-xs text-slate-400">이월</span>`
@@ -1074,7 +1164,7 @@
         renderAll();
       });
 
-      // 1회성 당번 교체 모달 저장/복구
+      // 1회성 당번 교체 모달
       document.getElementById("btn-save-swap").addEventListener("click", async () => {
         const ctx = state.swapContext;
         if (!ctx) return;
@@ -1119,6 +1209,34 @@
         closeModal("modal-swap");
         await persistConfig("원래 당번으로 복구했습니다.");
         renderAll();
+      });
+
+      // 저널 딜레이 모달 (1주 / 다음 회차)
+      async function applyJournalDelay(mode, toastMsg) {
+        const ctx = state.delayContext;
+        if (!ctx) return;
+        const nextDelays = { ...(state.config.journalDelays || {}) };
+        if (!mode) {
+          delete nextDelays[ctx.mondayStr];
+        } else {
+          nextDelays[ctx.mondayStr] = mode;
+        }
+        state.config.journalDelays = nextDelays;
+        closeModal("modal-journal-delay");
+        await persistConfig(toastMsg);
+        renderAll();
+      }
+
+      document.getElementById("btn-delay-1week").addEventListener("click", () => {
+        applyJournalDelay("1week", "저널 미팅이 1주 뒤(다음 주)로 딜레이되었습니다.");
+      });
+
+      document.getElementById("btn-delay-next-session").addEventListener("click", () => {
+        applyJournalDelay("next_session", "저널 미팅이 다음 회차(2·4주)로 딜레이되었습니다.");
+      });
+
+      document.getElementById("btn-reset-delay").addEventListener("click", () => {
+        applyJournalDelay(null, "저널 딜레이가 취소되고 원래 일정으로 복구되었습니다.");
       });
     }
 
