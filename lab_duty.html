@@ -182,11 +182,11 @@
     </div>
   </div>
 
-  <!-- 모달 2: 당번 1회성 맞교환 ("누구랑 바꿨나요?") -->
+  <!-- 모달 2: 당번 1회성 Swap ("누구랑 바꿨나요?") -->
   <div id="modal-swap" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="swap-modal-title" class="text-base font-bold text-slate-900">🔄 이번만 당번 맞교환</h3>
+        <h3 id="swap-modal-title" class="text-base font-bold text-slate-900">🔄 이번만 Swap</h3>
         <button type="button" data-close-modal="modal-swap" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
       </div>
       <div id="swap-current-info" class="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2.5 rounded-lg"></div>
@@ -198,13 +198,13 @@
           class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">
         </select>
         <p class="text-[11px] text-slate-500">
-          선택한 사람과 이번 당번이 서로 맞교환되며, 다가오는 상대의 첫 번째 예정 차례에 원래 당번이 대신 들어갑니다.
+          선택한 사람과 이번 차례가 서로 바뀌며, 다가오는 상대의 첫 번째 예정 차례에 원래 당번이 대신 들어갑니다.
         </p>
       </div>
       <div class="flex items-center justify-between pt-2">
         <button id="btn-reset-swap" type="button"
           class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-          맞교환 취소 (원복)
+          원래대로 돌리기
         </button>
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="modal-swap"
@@ -213,7 +213,7 @@
           </button>
           <button id="btn-save-swap" type="button"
             class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
-            서로 맞교환
+            🔄 Swap 적용
           </button>
         </div>
       </div>
@@ -248,7 +248,7 @@
       <div class="flex items-center justify-between pt-2">
         <button id="btn-reset-delay" type="button"
           class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
-          딜레이 취소 (원래 일정)
+          원래대로 돌리기
         </button>
         <button type="button" data-close-modal="modal-journal-delay"
           class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
@@ -307,9 +307,7 @@
       skipHolidays: true,
       manualSkipMondays: [],
       meetingOverrides: {},
-      // 서로 맞교환 규칙 목록: [{ id, mondayStr, dutyType, personA, personB, partnerUsed: false }]
       oneTimeSwaps: [],
-      // 저널 딜레이 맵: { "YYYY-MM-DD": "1week" | "next_session" }
       journalDelays: {}
     };
 
@@ -468,7 +466,6 @@
       return (((baseIdx + completedOffset) % AUTOCLAVE_9.length) + AUTOCLAVE_9.length) % AUTOCLAVE_9.length;
     }
 
-    // 한 항목(journal / coffee / autoclave)의 원래 순번 배열에 1회성 맞교환(personA <-> personB) 적용
     function applyMutualSwapsToItem(rawItems, dutyType, swapsList) {
       const itemSwaps = (swapsList || []).filter((s) => s.dutyType === dutyType && s.personA && s.personB && s.personA !== s.personB);
       const result = rawItems.map((it) => ({
@@ -482,17 +479,15 @@
         const originIdx = result.findIndex((r) => r.mondayStr === sw.mondayStr && r.original === sw.personA);
         if (originIdx < 0) continue;
 
-        // 1) 원래 당번(personA) 자리에 상대(personB) 배치
         result[originIdx].assignee = sw.personB;
         result[originIdx].swapped = true;
-        result[originIdx].swapNote = `맞교환(원래 ${sw.personA})`;
+        result[originIdx].swapNote = `🔄 Swap (원래 ${sw.personA})`;
 
-        // 2) 이후 첫 번째 상대(personB) 차례에 원래 당번(personA) 배치
         for (let j = originIdx + 1; j < result.length; j++) {
           if (result[j].original === sw.personB && !result[j].swapped) {
             result[j].assignee = sw.personA;
             result[j].swapped = true;
-            result[j].swapNote = `맞교환(원래 ${sw.personB})`;
+            result[j].swapNote = `🔄 Swap (원래 ${sw.personB})`;
             break;
           }
         }
@@ -699,6 +694,12 @@
         `${label} · ${viewedMonday.getFullYear()}년 ${viewedMonday.getMonth() + 1}월 (${formatWeekRange(viewedMonday)})`;
     }
 
+    function getCandidatesForDuty(dutyType) {
+      if (dutyType === "coffee") return COFFEE_9;
+      if (dutyType === "autoclave") return AUTOCLAVE_9;
+      return JOURNAL_EXTENDED_11;
+    }
+
     function openSwapModal(dutyType, row) {
       const dutyTitles = {
         journal: "📚 저널 미팅",
@@ -728,17 +729,18 @@
         currentAssignee
       };
 
-      document.getElementById("swap-modal-title").textContent = `🔄 ${dutyTitles[dutyType]} 이번만 맞교환`;
+      document.getElementById("swap-modal-title").textContent = `🔄 ${dutyTitles[dutyType]} Swap`;
       document.getElementById("swap-current-info").innerHTML =
         `원래 당번: <strong>${originalAssignee}</strong>` +
         (existingSwap
-          ? ` ↔ 현재 맞교환 중: <strong class="text-indigo-700">${existingSwap.personB}</strong>`
+          ? ` · 현재 Swap: <strong class="text-indigo-700">${existingSwap.personB}</strong>`
           : "");
 
+      const candidates = getCandidatesForDuty(dutyType).filter((m) => m !== originalAssignee);
       const select = document.getElementById("swap-member-select");
-      select.innerHTML = ALL_MEMBERS.filter((m) => m !== originalAssignee).map((m) => {
+      select.innerHTML = candidates.map((m) => {
         const selected = existingSwap?.personB === m ? "selected" : "";
-        return `<option value="${m}" ${selected}>${originalAssignee} ↔ ${m}</option>`;
+        return `<option value="${m}" ${selected}>${m}</option>`;
       }).join("");
 
       openModal("modal-swap");
@@ -965,14 +967,14 @@
             ? `<span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">딜레이 이월</span>`
             : !r.journalScheduled
               ? `<span class="text-xs text-slate-400">-</span>`
-              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalPushedIn ? " (딜레이)" : ""}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (맞교환)" : ""}</span>`;
+              : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalPushedIn ? " (딜레이)" : ""}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " 🔄" : ""}</span>`;
 
         const coffeeCell = r.skipped
           ? `<span class="text-xs text-slate-400">이월</span>`
-          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}${r.coffeeSwapped ? " (맞교환)" : ""}</span>`;
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}${r.coffeeSwapped ? " 🔄" : ""}</span>`;
 
         const autoCell = r.isAutoclaveWeek
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}${r.autoclaveSwapped ? " (맞교환)" : ""}</span>`
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}${r.autoclaveSwapped ? " 🔄" : ""}</span>`
           : `<span class="text-xs text-slate-400">휴식</span>`;
 
         return `
@@ -1210,7 +1212,7 @@
         renderAll();
       });
 
-      // 1회성 당번 맞교환 모달
+      // 1회성 당번 Swap 모달
       document.getElementById("btn-save-swap").addEventListener("click", async () => {
         const ctx = state.swapContext;
         if (!ctx) return;
@@ -1232,7 +1234,7 @@
 
         state.config.oneTimeSwaps = filtered;
         closeModal("modal-swap");
-        await persistConfig(`${ctx.originalAssignee} ↔ ${partner} 당번이 서로 맞교환되었습니다.`);
+        await persistConfig(`🔄 ${ctx.originalAssignee} ↔ ${partner} Swap 적용되었습니다.`);
         renderAll();
       });
 
@@ -1244,7 +1246,7 @@
           (s) => !(s.mondayStr === ctx.mondayStr && s.dutyType === ctx.dutyType && s.personA === ctx.originalAssignee)
         );
         closeModal("modal-swap");
-        await persistConfig("맞교환을 취소하고 원래 순번으로 복구했습니다.");
+        await persistConfig("원래대로 돌렸습니다.");
         renderAll();
       });
 
@@ -1273,7 +1275,7 @@
       });
 
       document.getElementById("btn-reset-delay").addEventListener("click", () => {
-        applyJournalDelay(null, "저널 딜레이가 취소되고 원래 일정으로 복구되었습니다.");
+        applyJournalDelay(null, "원래대로 돌렸습니다.");
       });
     }
 
