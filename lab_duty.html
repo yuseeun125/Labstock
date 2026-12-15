@@ -217,12 +217,16 @@
       room: "default_lab_room"
     };
 
-    // 지난주 시은 완료 -> 이번주(12/16) 현재 당번은 '예지' (완료 버튼 누르기 전까지 계속 유지)
+    const CONFIG_SCHEMA_VERSION = 2;
+
+    // 12/16(수) 주간: 저널=병화, 커피=효열, 오토클레이브=휴식 (다음주 12/21 주간부터 예지 시작)
     const DEFAULT_CONFIG = {
+      schemaVersion: CONFIG_SCHEMA_VERSION,
       journalAnchorDate: "2026-12-16",
       journalAnchorAssignee: "병화",
       coffeeAnchorDate: "2026-12-16",
       coffeeAnchorAssignee: "효열",
+      autoclaveStartDate: "2026-12-23",
       autoclaveCurrentAssignee: "예지",
       autoclaveCompletedCount: 0,
       skipHolidays: true,
@@ -231,7 +235,7 @@
     };
 
     const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
-    const STORAGE_CONFIG_KEY = "lab_duty_config_v4";
+    const STORAGE_CONFIG_KEY = "lab_duty_config_v5";
     const STORAGE_DB_KEY = "lab_duty_db_v2";
 
     function safeGet(key, fallback = null) {
@@ -301,18 +305,15 @@
 
     function loadInitialConfig() {
       try {
-        const params = new URLSearchParams(window.location.search);
         const raw = safeGet(STORAGE_CONFIG_KEY);
-        let base = { ...DEFAULT_CONFIG };
-        if (raw) base = { ...base, ...JSON.parse(raw) };
-        if (params.get("cfg")) {
-          const decoded = JSON.parse(decodeURIComponent(params.get("cfg")));
-          base = { ...base, ...decoded };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.schemaVersion === CONFIG_SCHEMA_VERSION) {
+            return { ...DEFAULT_CONFIG, ...parsed };
+          }
         }
-        return base;
-      } catch {
-        return { ...DEFAULT_CONFIG };
-      }
+      } catch {}
+      return { ...DEFAULT_CONFIG };
     }
 
     function loadInitialDb() {
@@ -378,7 +379,7 @@
       return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
     }
 
-    // 현재 오토클레이브 당번(완료 버튼 누르기 전까지 고정 유지) 계산
+    // 현재 오토클레이브 당번(완료 버튼 누르기 전까지 고정 유지) 인덱스
     function getActiveAutoclaveIndex() {
       let baseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveCurrentAssignee || "예지");
       if (baseIdx < 0) baseIdx = 4; // 예지
@@ -404,6 +405,9 @@
       if (coffeeIdx < 0) coffeeIdx = 1; // 효열
 
       const activeAutoIdx = getActiveAutoclaveIndex();
+      const autoStartMonday = getMondayOf(parseYMD(state.config.autoclaveStartDate || "2026-12-23"));
+      // 실제 현재 주간과 2026-12-21 주간 중 더 늦은 주간을 기준으로 현재 당번이 시작됨
+      const effectiveAutoAnchorMonday = realCurrentMonday > autoStartMonday ? realCurrentMonday : autoStartMonday;
 
       for (let i = 0; i < totalSimWeeks; i++) {
         const mon = addDays(simStart, i * 7);
@@ -438,14 +442,13 @@
           coffeeTurnCount += 1;
         }
 
-        // 오토클레이브: 이번 주(realCurrentMonday)는 완료 버튼 누를 때까지 현재 당번 고정 유지,
-        // 이후 2주 간격으로 다음 순번 예정 표시
-        const weeksFromNow = Math.round((mon - realCurrentMonday) / (7 * 86400000));
+        // 오토클레이브: 2026-12-21 주간(다음 주)부터 '예지' 시작, 완료 버튼 누를 때까지 현재 당번 유지
+        const weeksFromAnchor = Math.round((mon - effectiveAutoAnchorMonday) / (7 * 86400000));
         let isAutoclaveWeek = false;
         let autoclaveAssignee = null;
-        if (weeksFromNow >= 0 && weeksFromNow % 2 === 0) {
+        if (weeksFromAnchor >= 0 && weeksFromAnchor % 2 === 0) {
           isAutoclaveWeek = true;
-          const step = Math.floor(weeksFromNow / 2);
+          const step = Math.floor(weeksFromAnchor / 2);
           autoclaveAssignee = AUTOCLAVE_9[(activeAutoIdx + step) % AUTOCLAVE_9.length];
         }
 
@@ -542,8 +545,7 @@
       const isMyJournal = user && row.journalAssignee === user;
       const isMyCoffee = user && row.coffeeAssignee === user;
       const currentAutoAssignee = AUTOCLAVE_9[getActiveAutoclaveIndex()];
-      const displayedAutoAssignee = state.weekOffset === 0 ? currentAutoAssignee : row.autoclaveAssignee;
-      const isMyAuto = user && displayedAutoAssignee === user;
+      const isMyAuto = user && row.autoclaveAssignee === user;
 
       const journalBody = row.skipped
         ? `<div class="text-sm font-bold text-rose-600">${row.skipReason}</div><div class="text-xs text-slate-500 mt-1">다음 예정 주로 이월됩니다.</div>`
@@ -576,14 +578,14 @@
           </div>
         `;
 
-      const autoBody = (state.weekOffset === 0 || row.isAutoclaveWeek)
+      const autoBody = row.isAutoclaveWeek
         ? `
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-2xl font-extrabold text-emerald-950">${displayedAutoAssignee}</span>
+            <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
             ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5">
-            ${state.weekOffset === 0 ? "완료 버튼을 누르기 전까지 현재 당번으로 유지됩니다." : "격주 예정 순번 (현재 당번 완료 시 순차 이동)"}
+            완료 버튼을 누르기 전까지 당번이 유지됩니다.
           </div>
           <div class="mt-3 flex items-center gap-2 flex-wrap">
             <button id="btn-complete-autoclave" type="button"
@@ -599,8 +601,8 @@
           </div>
         `
         : `
-          <div class="text-sm font-bold text-slate-500">다음 주 오토클레이브 휴식 주간</div>
-          <div class="text-xs text-slate-400 mt-1">현재 당번(${currentAutoAssignee}) 완료 후 다음 순번: <strong>${AUTOCLAVE_9[(getActiveAutoclaveIndex() + 1) % AUTOCLAVE_9.length]}</strong></div>
+          <div class="text-sm font-bold text-slate-500">이번 주 오토클레이브 휴식 주간</div>
+          <div class="text-xs text-slate-400 mt-1">다음 주부터 <strong>${currentAutoAssignee}</strong> 차례입니다.</div>
         `;
 
       document.getElementById("weekly-cards").innerHTML = `
@@ -647,11 +649,10 @@
       }
 
       const thisWeekRow = rows.find((r) => toYMD(r.monday) === toYMD(currentMonday));
-      const currentAutoAssignee = AUTOCLAVE_9[getActiveAutoclaveIndex()];
       const nowDuties = [];
       if (thisWeekRow?.journalAssignee === user) nowDuties.push("📚 저널 미팅");
       if (thisWeekRow?.coffeeAssignee === user) nowDuties.push("☕ 랩미팅 커피");
-      if (currentAutoAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
+      if (thisWeekRow?.autoclaveAssignee === user) nowDuties.push("🧪 tip 오토클레이브");
 
       const nextJournal = rows.find((r) => r.journalAssignee === user);
       const nextCoffee = rows.find((r) => r.coffeeAssignee === user);
@@ -662,10 +663,6 @@
         const dt = useMeetingDate ? item.meetingDate : item.monday;
         return `${formatShortDate(dt)} (${getDdayLabel(dt)})`;
       };
-
-      const autoLabel = currentAutoAssignee === user
-        ? "진행 중 (완료 전)"
-        : fmtNext(nextAuto, false);
 
       banner.innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -679,7 +676,7 @@
             <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
               <span>📚 다음 저널: <strong>${fmtNext(nextJournal, true)}</strong></span>
               <span>☕ 다음 커피: <strong>${fmtNext(nextCoffee, true)}</strong></span>
-              <span>🧪 다음 오토클레이브: <strong>${autoLabel}</strong></span>
+              <span>🧪 다음 오토클레이브: <strong>${fmtNext(nextAuto, false)}</strong></span>
             </div>
           </div>
         </div>
@@ -810,9 +807,17 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0 && data[0].config && Object.keys(data[0].config).length > 0) {
-          state.config = { ...DEFAULT_CONFIG, ...data[0].config };
-          safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
-          renderAll();
+          const remoteCfg = data[0].config;
+          if (remoteCfg.schemaVersion === CONFIG_SCHEMA_VERSION) {
+            state.config = { ...DEFAULT_CONFIG, ...remoteCfg };
+            safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
+            renderAll();
+          } else {
+            // DB에 예전 버전 설정이 저장되어 있으면 최신 기준값으로 자동 갱신
+            await pushToSupabase();
+          }
+        } else {
+          await pushToSupabase();
         }
         setSyncBadge("실시간 동기화 연결됨", "ok");
       } catch {
@@ -836,7 +841,7 @@
           }),
           body: JSON.stringify([{
             id: room,
-            config: state.config,
+            config: { ...state.config, schemaVersion: CONFIG_SCHEMA_VERSION },
             updated_at: new Date().toISOString()
           }])
         });
@@ -848,6 +853,7 @@
     }
 
     async function persistConfig(toastMsg = "설정이 저장되었습니다.") {
+      state.config.schemaVersion = CONFIG_SCHEMA_VERSION;
       safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
       await pushToSupabase();
       showToast(toastMsg);
