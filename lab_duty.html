@@ -144,7 +144,7 @@
     </div>
   </footer>
 
-  <!-- 모달: 이 주 미팅 날짜 변경 -->
+  <!-- 모달 1: 이 주 미팅 날짜 변경 -->
   <div id="modal-override" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
@@ -176,6 +176,44 @@
           <button id="btn-save-override" type="button"
             class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer">
             저장 및 동기화
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 2: 당번 1회성 교체 ("누구랑 바꿨나요?") -->
+  <div id="modal-swap" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="swap-modal-title" class="text-base font-bold text-slate-900">🔄 이번만 당번 변경</h3>
+        <button type="button" data-close-modal="modal-swap" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="swap-current-info" class="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2.5 rounded-lg"></div>
+      <div class="space-y-2">
+        <label for="swap-member-select" class="block text-xs font-bold text-slate-800">
+          누구랑 바꿨나요?
+        </label>
+        <select id="swap-member-select"
+          class="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800">
+        </select>
+        <p class="text-[11px] text-slate-500">
+          이번 주에만 1회성으로 반영되며, 다음 주 순번에는 영향을 주지 않습니다.
+        </p>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-swap" type="button"
+          class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          원래 당번으로 복구
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="modal-swap"
+            class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            취소
+          </button>
+          <button id="btn-save-swap" type="button"
+            class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 cursor-pointer">
+            변경 적용
           </button>
         </div>
       </div>
@@ -231,7 +269,9 @@
       autoclaveCompletedCount: 0,
       skipHolidays: true,
       manualSkipMondays: [],
-      meetingOverrides: {}
+      meetingOverrides: {},
+      // 1회성 당번 교체 맵: { "YYYY-MM-DD": { journal: "이름", coffee: "이름", autoclave: "이름" } }
+      oneTimeSwaps: {}
     };
 
     const STORAGE_USER_KEY = "lab_duty_selected_user_v1";
@@ -300,7 +340,8 @@
       spanWeeks: 10,
       config: loadInitialConfig(),
       db: loadInitialDb(),
-      pollTimer: null
+      pollTimer: null,
+      swapContext: null // { mondayStr, dutyType, originalAssignee, currentAssignee }
     };
 
     function loadInitialConfig() {
@@ -379,7 +420,6 @@
       return (d >= 8 && d <= 14) || (d >= 22 && d <= 28);
     }
 
-    // 현재 오토클레이브 당번(완료 버튼 누르기 전까지 고정 유지) 인덱스
     function getActiveAutoclaveIndex() {
       let baseIdx = AUTOCLAVE_9.indexOf(state.config.autoclaveCurrentAssignee || "예지");
       if (baseIdx < 0) baseIdx = 4; // 예지
@@ -406,51 +446,67 @@
 
       const activeAutoIdx = getActiveAutoclaveIndex();
       const autoStartMonday = getMondayOf(parseYMD(state.config.autoclaveStartDate || "2026-12-23"));
-      // 실제 현재 주간과 2026-12-21 주간 중 더 늦은 주간을 기준으로 현재 당번이 시작됨
       const effectiveAutoAnchorMonday = realCurrentMonday > autoStartMonday ? realCurrentMonday : autoStartMonday;
+
+      const allSwaps = state.config.oneTimeSwaps || {};
 
       for (let i = 0; i < totalSimWeeks; i++) {
         const mon = addDays(simStart, i * 7);
         const monStr = toYMD(mon);
+        const weekSwaps = allSwaps[monStr] || {};
         const meetingInfo = getWeekMeetingDate(mon);
         const skipInfo = meetingInfo.overridden
           ? { skipped: false, reason: "" }
           : isMeetingDaySkipped(meetingInfo.date, monStr);
 
         const journalScheduled = isJournalScheduledForWeek(mon);
-        let journalAssignee = null;
+        let journalOriginal = null;
         let journalJoinedNew = false;
 
         if (journalScheduled && !skipInfo.skipped) {
           const seqBeforeJoin = 11;
           if (journalTurnCount < seqBeforeJoin) {
             const idx = (journalIdx + journalTurnCount) % JOURNAL_BASE_9.length;
-            journalAssignee = JOURNAL_BASE_9[idx];
+            journalOriginal = JOURNAL_BASE_9[idx];
           } else {
             const afterIdx = (journalTurnCount - seqBeforeJoin) % JOURNAL_EXTENDED_11.length;
-            journalAssignee = JOURNAL_EXTENDED_11[afterIdx];
-            if (journalAssignee === "서영" || journalAssignee === "종윤") {
+            journalOriginal = JOURNAL_EXTENDED_11[afterIdx];
+            if (journalOriginal === "서영" || journalOriginal === "종윤") {
               journalJoinedNew = true;
             }
           }
           journalTurnCount += 1;
         }
 
-        let coffeeAssignee = null;
+        const journalSwappedTo = journalOriginal && weekSwaps.journal && weekSwaps.journal !== journalOriginal
+          ? weekSwaps.journal
+          : null;
+        const journalAssignee = journalSwappedTo || journalOriginal;
+
+        let coffeeOriginal = null;
         if (!skipInfo.skipped) {
-          coffeeAssignee = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
+          coffeeOriginal = COFFEE_9[(coffeeIdx + coffeeTurnCount) % COFFEE_9.length];
           coffeeTurnCount += 1;
         }
 
-        // 오토클레이브: 2026-12-21 주간(다음 주)부터 '예지' 시작, 완료 버튼 누를 때까지 현재 당번 유지
+        const coffeeSwappedTo = coffeeOriginal && weekSwaps.coffee && weekSwaps.coffee !== coffeeOriginal
+          ? weekSwaps.coffee
+          : null;
+        const coffeeAssignee = coffeeSwappedTo || coffeeOriginal;
+
         const weeksFromAnchor = Math.round((mon - effectiveAutoAnchorMonday) / (7 * 86400000));
         let isAutoclaveWeek = false;
-        let autoclaveAssignee = null;
+        let autoclaveOriginal = null;
         if (weeksFromAnchor >= 0 && weeksFromAnchor % 2 === 0) {
           isAutoclaveWeek = true;
           const step = Math.floor(weeksFromAnchor / 2);
-          autoclaveAssignee = AUTOCLAVE_9[(activeAutoIdx + step) % AUTOCLAVE_9.length];
+          autoclaveOriginal = AUTOCLAVE_9[(activeAutoIdx + step) % AUTOCLAVE_9.length];
         }
+
+        const autoclaveSwappedTo = autoclaveOriginal && weekSwaps.autoclave && weekSwaps.autoclave !== autoclaveOriginal
+          ? weekSwaps.autoclave
+          : null;
+        const autoclaveAssignee = autoclaveSwappedTo || autoclaveOriginal;
 
         if (mon >= startMonday && rows.length < countWeeks) {
           rows.push({
@@ -462,11 +518,17 @@
             skipped: skipInfo.skipped,
             skipReason: skipInfo.reason,
             journalScheduled,
+            journalOriginal,
             journalAssignee,
+            journalSwapped: Boolean(journalSwappedTo),
             journalJoinedNew,
+            coffeeOriginal,
             coffeeAssignee,
+            coffeeSwapped: Boolean(coffeeSwappedTo),
             isAutoclaveWeek,
-            autoclaveAssignee
+            autoclaveOriginal,
+            autoclaveAssignee,
+            autoclaveSwapped: Boolean(autoclaveSwappedTo)
           });
         }
       }
@@ -540,6 +602,45 @@
         `${label} · ${viewedMonday.getFullYear()}년 ${viewedMonday.getMonth() + 1}월 (${formatWeekRange(viewedMonday)})`;
     }
 
+    function openSwapModal(dutyType, row) {
+      const dutyTitles = {
+        journal: "📚 저널 미팅",
+        coffee: "☕ 랩미팅 커피",
+        autoclave: "🧪 tip 오토클레이브"
+      };
+      const originalAssignee = dutyType === "journal"
+        ? row.journalOriginal
+        : dutyType === "coffee"
+          ? row.coffeeOriginal
+          : row.autoclaveOriginal;
+      const currentAssignee = dutyType === "journal"
+        ? row.journalAssignee
+        : dutyType === "coffee"
+          ? row.coffeeAssignee
+          : row.autoclaveAssignee;
+
+      state.swapContext = {
+        mondayStr: row.mondayStr,
+        dutyType,
+        originalAssignee,
+        currentAssignee
+      };
+
+      document.getElementById("swap-modal-title").textContent = `🔄 ${dutyTitles[dutyType]} 이번만 변경`;
+      document.getElementById("swap-current-info").innerHTML =
+        `원래 당번: <strong>${originalAssignee}</strong>` +
+        (currentAssignee !== originalAssignee ? ` → 현재 1회 변경됨: <strong class="text-indigo-700">${currentAssignee}</strong>` : "");
+
+      const select = document.getElementById("swap-member-select");
+      select.innerHTML = ALL_MEMBERS.map((m) => {
+        const selected = m === currentAssignee ? "selected" : "";
+        const tag = m === originalAssignee ? " (원래 당번)" : "";
+        return `<option value="${m}" ${selected}>${m}${tag}</option>`;
+      }).join("");
+
+      openModal("modal-swap");
+    }
+
     function renderWeeklyCards(row) {
       const user = state.selectedUser;
       const isMyJournal = user && row.journalAssignee === user;
@@ -554,6 +655,7 @@
           : `
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-2xl font-extrabold text-indigo-950">${row.journalAssignee}</span>
+              ${row.journalSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.journalOriginal})</span>` : ""}
               ${row.journalJoinedNew ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">신규 합류</span>` : ""}
               ${isMyJournal ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">내 차례!</span>` : ""}
             </div>
@@ -562,6 +664,12 @@
               (${getDdayLabel(row.meetingDate)})
               ${row.overridden ? `<span class="ml-1 text-indigo-600 font-semibold">[변경: ${row.overrideReason}]</span>` : ""}
             </div>
+            <div class="mt-3">
+              <button id="btn-swap-journal" type="button"
+                class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition cursor-pointer">
+                🔄 이번만 변경
+              </button>
+            </div>
           `;
 
       const coffeeBody = row.skipped
@@ -569,6 +677,7 @@
         : `
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-2xl font-extrabold text-amber-950">${row.coffeeAssignee}</span>
+            ${row.coffeeSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.coffeeOriginal})</span>` : ""}
             ${isMyCoffee ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5 tabular-nums">
@@ -576,12 +685,19 @@
             (${getDdayLabel(row.meetingDate)})
             ${row.overridden ? `<span class="ml-1 text-amber-700 font-semibold">[변경 반영]</span>` : ""}
           </div>
+          <div class="mt-3">
+            <button id="btn-swap-coffee" type="button"
+              class="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition cursor-pointer">
+              🔄 이번만 변경
+            </button>
+          </div>
         `;
 
       const autoBody = row.isAutoclaveWeek
         ? `
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-2xl font-extrabold text-emerald-950">${row.autoclaveAssignee}</span>
+            ${row.autoclaveSwapped ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">1회 변경 (원래 ${row.autoclaveOriginal})</span>` : ""}
             ${isMyAuto ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">내 차례!</span>` : ""}
           </div>
           <div class="text-xs text-slate-600 mt-1.5">
@@ -591,6 +707,10 @@
             <button id="btn-complete-autoclave" type="button"
               class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
               ✅ 돌렸어요 (다음 순번으로)
+            </button>
+            <button id="btn-swap-autoclave" type="button"
+              class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition cursor-pointer">
+              🔄 이번만 변경
             </button>
             ${Number(state.config.autoclaveCompletedCount || 0) > 0 ? `
               <button id="btn-undo-autoclave" type="button"
@@ -619,6 +739,15 @@
           ${autoBody}
         </div>
       `;
+
+      const btnSwapJ = document.getElementById("btn-swap-journal");
+      if (btnSwapJ) btnSwapJ.addEventListener("click", () => openSwapModal("journal", row));
+
+      const btnSwapC = document.getElementById("btn-swap-coffee");
+      if (btnSwapC) btnSwapC.addEventListener("click", () => openSwapModal("coffee", row));
+
+      const btnSwapA = document.getElementById("btn-swap-autoclave");
+      if (btnSwapA) btnSwapA.addEventListener("click", () => openSwapModal("autoclave", row));
 
       const btnDone = document.getElementById("btn-complete-autoclave");
       if (btnDone) {
@@ -701,14 +830,14 @@
           ? `<span class="text-xs text-slate-400">이월</span>`
           : !r.journalScheduled
             ? `<span class="text-xs text-slate-400">-</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}</span>`;
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${jMatch ? "bg-indigo-600 text-white" : "bg-indigo-50 text-indigo-900"}">${r.journalAssignee}${r.journalJoinedNew ? " (합류)" : ""}${r.journalSwapped ? " (1회변경)" : ""}</span>`;
 
         const coffeeCell = r.skipped
           ? `<span class="text-xs text-slate-400">이월</span>`
-          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}</span>`;
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${cMatch ? "bg-amber-600 text-white" : "bg-amber-50 text-amber-900"}">${r.coffeeAssignee}${r.coffeeSwapped ? " (1회변경)" : ""}</span>`;
 
         const autoCell = r.isAutoclaveWeek
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}</span>`
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${aMatch ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-900"}">${r.autoclaveAssignee}${r.autoclaveSwapped ? " (1회변경)" : ""}</span>`
           : `<span class="text-xs text-slate-400">휴식</span>`;
 
         return `
@@ -737,11 +866,11 @@
       box.innerHTML = `
         <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-indigo-700">📚 저널 미팅 (1사이클 후 서영·종윤 합류)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalAssignee, "bg-indigo-600 text-white")}</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(JOURNAL_EXTENDED_11, currentRow?.journalOriginal, "bg-indigo-600 text-white")}</div>
         </div>
         <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-amber-700">☕ 랩미팅 커피 (9명 순환)</div>
-          <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeAssignee, "bg-amber-600 text-white")}</div>
+          <div class="flex flex-wrap gap-1.5">${makeChips(COFFEE_9, currentRow?.coffeeOriginal, "bg-amber-600 text-white")}</div>
         </div>
         <div class="p-4 rounded-xl border border-slate-200 space-y-2">
           <div class="text-xs font-bold text-emerald-700">🧪 tip 오토클레이브 (완료 시 자동 다음 순번)</div>
@@ -813,7 +942,6 @@
             safeSet(STORAGE_CONFIG_KEY, JSON.stringify(state.config));
             renderAll();
           } else {
-            // DB에 예전 버전 설정이 저장되어 있으면 최신 기준값으로 자동 갱신
             await pushToSupabase();
           }
         } else {
@@ -896,6 +1024,7 @@
         renderAll();
       });
 
+      // 미팅 날짜 변경 모달
       document.getElementById("btn-open-date-override").addEventListener("click", () => {
         const now = new Date();
         const curMon = getMondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
@@ -942,6 +1071,53 @@
         state.config.meetingOverrides = nextOv;
         closeModal("modal-override");
         await persistConfig("원래 수요일 일정으로 복구했습니다.");
+        renderAll();
+      });
+
+      // 1회성 당번 교체 모달 저장/복구
+      document.getElementById("btn-save-swap").addEventListener("click", async () => {
+        const ctx = state.swapContext;
+        if (!ctx) return;
+        const chosen = document.getElementById("swap-member-select").value;
+        const nextSwaps = { ...(state.config.oneTimeSwaps || {}) };
+        const weekEntry = { ...(nextSwaps[ctx.mondayStr] || {}) };
+
+        if (!chosen || chosen === ctx.originalAssignee) {
+          delete weekEntry[ctx.dutyType];
+        } else {
+          weekEntry[ctx.dutyType] = chosen;
+        }
+
+        if (Object.keys(weekEntry).length === 0) {
+          delete nextSwaps[ctx.mondayStr];
+        } else {
+          nextSwaps[ctx.mondayStr] = weekEntry;
+        }
+
+        state.config.oneTimeSwaps = nextSwaps;
+        closeModal("modal-swap");
+        await persistConfig(
+          chosen === ctx.originalAssignee
+            ? "원래 당번으로 복구했습니다."
+            : `${chosen}님으로 1회성 변경되었습니다.`
+        );
+        renderAll();
+      });
+
+      document.getElementById("btn-reset-swap").addEventListener("click", async () => {
+        const ctx = state.swapContext;
+        if (!ctx) return;
+        const nextSwaps = { ...(state.config.oneTimeSwaps || {}) };
+        const weekEntry = { ...(nextSwaps[ctx.mondayStr] || {}) };
+        delete weekEntry[ctx.dutyType];
+        if (Object.keys(weekEntry).length === 0) {
+          delete nextSwaps[ctx.mondayStr];
+        } else {
+          nextSwaps[ctx.mondayStr] = weekEntry;
+        }
+        state.config.oneTimeSwaps = nextSwaps;
+        closeModal("modal-swap");
+        await persistConfig("원래 당번으로 복구했습니다.");
         renderAll();
       });
     }
